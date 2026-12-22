@@ -1115,8 +1115,8 @@ function vDyn(){ensureDyn();const sq=squad(S.uc),H=hierOf(),C=chemCalc(),c=S.C[S
  <div class=cfl>${C.f.map(([t,v])=>`<div class=cf><span>${esc(t)}</span><b class=${v>=0?'t-g':'t-r'}>${v>0?'+':''}${v}</b></div>`).join('')}</div></section>
  <section class=card><h2>Hierarchie</h2><p class=mu>Führungsspieler stabilisieren die Mannschaft, zu viele Diven bringen Unruhe. Tippe einen Spieler an, um mit ihm zu sprechen.</p>${grp.map(([g,l])=>`<h3>${g} (${l.length})</h3><div class=list>${l.map(row).join('')}</div>`).join('')}</section>
  <section class=card><h2>Beziehungen</h2>${R2.length?`<div class=list>${R2.map(([v,a,b])=>`<div class=fx><span class=fh>${esc(a.n)}</span><b>${v>0?'🤝':'⚡'}</b><span>${esc(b.n)}</span></div>`).join('')}</div><p class=mu>🤝 Freunde: spielen gerne zusammen und trauern, wenn einer geht. ⚡ Streit: gemeinsam in der Startelf kostet Teamgeist.</p>`:'<p class=mu>Noch keine besonderen Beziehungen.</p>'}</section>`}
-function vKader(){if(U.kv==='ii')return kvSeg()+vII();if(U.kv==='dyn')return kvSeg()+vDyn();if(U.kv==='plan')return kvSeg()+vPlan();if(U.kv==='u19')return kvSeg()+vYouth();return kvSeg()+vKader0()}
-const kvSeg=()=>`<div class="seg kb5">${[['sq','Kader'],['ii','2. Mann.'],['dyn','Teamgeist'],['plan','Planung'],['u19','U19']].map(([k,l])=>`<button class="${(U.kv||'sq')===k?'on':''}" data-act=kv data-v=${k}>${l}</button>`).join('')}</div>`;
+function vKader(){const kv=U.kv||'auf';if(kv==='auf')return kvSeg()+vAufst();if(kv==='tak')return kvSeg()+`<div class=acts style="margin:0 0 8px"><button class="btn s" data-act=kv data-v=auf>← Zurück zur Aufstellung</button></div>`+vTaktik();if(U.kv==='ii')return kvSeg()+vII();if(U.kv==='dyn')return kvSeg()+vDyn();if(U.kv==='plan')return kvSeg()+vPlan();if(U.kv==='u19')return kvSeg()+vYouth();return kvSeg()+vKader0()}
+const kvSeg=()=>`<div class="seg kb5 kb6">${[['auf','Elf'],['sq','Liste'],['ii','II'],['dyn','Moral'],['plan','Planung'],['u19','U19']].map(([k,l])=>`<button class="${(U.kv||'auf')===k?'on':''}" data-act=kv data-v=${k}>${l}</button>`).join('')}</div>`;
 function vKader0(){const c0kap=S.C[S.uc].kap,sq=squad(S.uc),L=new Set(S.C[S.uc].line);sq.sort({pos:(a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr,ovr:(a,b)=>b.ovr-a.ovr,val:(a,b)=>val(b)-val(a),fit:(a,b)=>a.fit-b.fit,age:(a,b)=>a.age-b.age}[U.sort]);
  const wb=sq.reduce((s,p)=>s+p.wage,0);
  return `<section class=card><div class=hd><h2>Kader</h2><select data-ch=sort aria-label="Sortieren">${[['pos','Position'],['ovr','Stärke'],['val','Marktwert'],['fit','Fitness'],['age','Alter']].map(([k,l])=>`<option value=${k}${U.sort===k?' selected':''}>${l}</option>`).join('')}</select></div>
@@ -1150,10 +1150,23 @@ function coHints(c,T,r){const h=[],tc=tacOf(c),sq=squad(S.uc),of=onField(T),q=sp
  const tired=of.filter(o=>S.P[o.id].fit<70).map(o=>nm(o.id));if(tired.length)h.push(['r','Müde: '+tired.join(', ')+'.']);
  if(!c.kap)h.push(['w','Bestimme einen Kapitän – das hilft dem Teamgeist.']);
  if(!h.length)h.push(['g','Alles passt. Die Mannschaft ist gut eingestellt.']);return h}
+
+function vAufst(){const c=S.C[S.uc],F=FORM[c.form],pi=c.pi||[],T=team(S.uc,0),r=rate(T),inXI=new Set(c.line.filter(x=>x!=null));
+ const grp=[['Viererkette',k=>k.startsWith('4')],['Dreierkette',k=>k.startsWith('3')],['Fünferkette',k=>k.startsWith('5')]],fsel=`<select data-ch=tform aria-label="Formation">${grp.map(([g,f])=>`<optgroup label="${g}">${Object.keys(FORM).filter(f).map(k=>`<option${k===c.form?' selected':''}>${k}</option>`).join('')}</optgroup>`).join('')}</select>`;
+ const sq=squad(S.uc).filter(p=>p.ln==null||p.club===S.uc).sort((a,b)=>(inXI.has(b.id)-inXI.has(a.id))||POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
+ const fc=v=>v<70?'var(--ac)':v<85?'var(--wa)':'var(--ok)';
+ return `<section class="card au"><div class=auh>${fsel}<button class="btn s" data-act=auto>Automatisch</button></div>
+ <div class=aug><div class=aul>${sq.map(p=>{const bad=!avail(p);return `<button class="kl${inXI.has(p.id)?' xi':''}${bad?' bad':''}" data-act=pl data-id=${p.id} data-kl=${p.id}><b class=pb style="--pc:${PC[p.pos]}">${p.pos}</b><span>${esc(nm(p.id))}${p.inj?' ✚':p.sus?' ■':''}</span><small>${p.ovr}<i style="background:${fc(p.fit)}"></i></small></button>`}).join('')}</div>
+ <div class="pitch aup"><i class=hl></i><i class=cc></i><i class="bx t"></i><i class="bx b"></i>${F.map(([sp,x,y],i)=>{const id=c.line[i],p=id!=null?S.P[id]:null,bad=!p||!avail(p)||p.club!==S.uc,ft=p?pfit(p,sp):0,q=pi[i]||0;
+  return `<button class=slot style="left:${x}%;top:${y}%" data-act=slot data-i=${i} data-ls=${i} aria-label="${sp}"><span class="dot${bad?' bad':ft<1?' oop':''}" style="--c:${c.c};color:${tc2(c.c)}">${p?Math.round(eff(p,sp)):sp}${q?`<i class=pq>${q>0?'▲':'▼'}</i>`:''}${p&&c.kap===id?'<i class=pk>C</i>':''}</span><span class=sn>${p?esc(nm(id)):'leer'}</span><span class=sp2>${sp}${p?` · <b style="color:${fc(p.fit)}">${Math.round(p.fit)}%</b>`:''}</span></button>`}).join('')}</div></div>
+ <p class="mu auhint">Zieh einen Spieler von links nach rechts auf eine Position, um ihn aufzustellen. Tippe auf einen Spieler links fürs Profil, auf eine Position für Anweisungen.</p>
+ <div class=aus><span>Abwehr <b>${Math.round(r.d)}</b></span><span>Mittelfeld <b>${Math.round(r.m)}</b></span><span>Angriff <b>${Math.round(r.a)}</b></span></div>
+ <div class=aub><button class="btn s" data-act=kvt data-v=tak>⚙ Taktik</button><button class="btn s" data-act=kvt data-v=spz>Spezialisten</button></div></section>`}
+function linePlace(id,k){const c=S.C[S.uc],L=c.line,j=L.indexOf(id),prev=L[k];L[k]=id;if(j>=0&&j!==k)L[j]=prev??null;save();render()}
 function vTaktik(){const c=S.C[S.uc],F=FORM[c.form],T=team(S.uc,0),r=rate(T),tc=tacOf(c),pi=c.pi||[],sq=squad(S.uc).sort((a,b)=>b.ovr-a.ovr),kt=U.kt||'auf';
  const bar=(l,v)=>`<div class=br><span>${l}</span><span class=bt><i style="width:${cl((v-40)/50*100,3,100)}%;background:var(--ok)"></i></span><b>${Math.round(v)}</b></div>`;
  const grp=[['Viererkette',k=>k.startsWith('4')],['Dreierkette',k=>k.startsWith('3')],['Fünferkette',k=>k.startsWith('5')]],fsel=`<select data-ch=tform aria-label="Formation">${grp.map(([g,f])=>`<optgroup label="${g}">${Object.keys(FORM).filter(f).map(k=>`<option${k===c.form?' selected':''}>${k}</option>`).join('')}</optgroup>`).join('')}</select>`;
- const tseg=`<div class="seg kb3">${[['auf','Aufstellung'],['tak','Taktik'],['spz','Spezialisten']].map(([k,l])=>`<button class="${kt===k?'on':''}" data-act=kv2 data-v=${k}>${l}</button>`).join('')}</div>`;
+ const tseg=`<div class="seg kb3">${[['auf','Aufstellung'],['tak','Taktik'],['spz','Spezialisten']].filter(x=>U.tab!=='kader'||x[0]!=='auf').map(([k,l])=>`<button class="${kt===k?'on':''}" data-act=kv2 data-v=${k}>${l}</button>`).join('')}</div>`;
  let h=tseg;
  if(kt==='auf')h+=`<section class=card><div class=hd><h2>Aufstellung</h2><button class="btn s" data-act=auto>Automatisch</button></div><label class=fl>Formation${fsel}</label>
  <div class=pitch><i class=hl></i><i class=cc></i><i class="bx t"></i><i class="bx b"></i>${F.map(([sp,x,y],i)=>{const id=c.line[i],p=id!=null?S.P[id]:null,bad=!p||!avail(p)||p.club!==S.uc,ft=p?pfit(p,sp):0,q=pi[i]||0;
@@ -1509,7 +1522,7 @@ function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp
 
 // ---------- Eingaben ----------
 function importFile(f){f.text().then(async t=>{if(t.startsWith('gz:'))t=await ungz(t.slice(3));const o=unpack(JSON.parse(t));if(!o)throw 0;S=o;IDX=null;save();U.tab='buero';U.lsel=String(S.C[S.uc].lg);render()}).catch(()=>{const r=$('#dlres');if(r)r.textContent='Die Datei konnte nicht geladen werden.'})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b){if(e.target.id==='back')closeSheet();return}if(b.disabled)return;const a=b.dataset.act,id=+b.dataset.id,v=b.dataset.v;
+document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.noClick=0;return}const b=e.target.closest('[data-act]');if(!b){if(e.target.id==='back')closeSheet();return}if(b.disabled)return;const a=b.dataset.act,id=+b.dataset.id,v=b.dataset.v;
  switch(a){
  case 'tab':U.tab=b.dataset.tab;U.ng=0;render();scrollTo(0,0);break;
  case 'pick':U.mgr=(($('#mgr')||{}).value||'').trim();U.pend=+b.dataset.i;Object.assign(U,STD);U.off=stOffDef(DB[U.pend].co);U.stTop=1;render();break;case 'stback':U.pend=null;render();break;case 'stset':U[b.dataset.k]=v;render();break;case 'stl':{const i=+v,O=U.off;U.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);render();break}case 'stp':{const co=DB[U.pend].co;U.off=v==='all'?[]:v==='top'?stOffDef(co):CO.map((c,i)=>i).filter(i=>i!==co);render();break}case 'stgo':{const ci=U.pend;U.pend=null;newGame(U.mgr||'Trainer',ci,{own:U.mode==='own',pv:Math.max(0,parseFloat(String(($('#pvin')||{}).value??U.pv).replace(',','.'))||0)*1e6,dif:U.dif,off:U.off.slice()});break}case 'inv':ownInvest(v);save();render();break;case 'igl':{const i=+v,O=S.off||[];S.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);save();render();break}
@@ -1538,7 +1551,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'ddgo':while(ddActive())ddHour();closeSheet();render();goNext();break;
  case 'kick':closeSheet();openLive(newMatch(U.uf));break;
  case 'quick':{closeSheet();const M=newMatch(U.uf);while(M.min<90)step(M);playEvent(M);break}
- case 'gotak':closeSheet();U.tab='taktik';render();break;
+ case 'gotak':closeSheet();U.tab='kader';U.kv='auf';render();break;
  case 'close':closeSheet();break;
  case 'msg':{const m=S.inbox.find(x=>x.id===id);U.open=U.open===id?null:id;if(m)m.read=1;save();render();break}
  case 'oacc':{const m=S.inbox.find(x=>x.id===id);if(!m)break;if(m.kind==='job'){if(winOpen()&&S.ev<=QE+8){takeJob(m.data.ci);break}m.st='Das Angebot ist abgelaufen.'}else if(m.kind==='buyoff')ddBuy(m);else if(m.kind==='cneg'){if(!winOpen()){m.st='Das Transferfenster ist geschlossen.'}else{save();render();sheetCon(m.data.pid);break}}else if(m.kind==='ccnt'){const p=S.P[m.data.pid];if(!winOpen()||!p||p.club!==m.data.from){m.st='Nicht mehr gültig.'}else{negOf(p.id).ag={fee:m.data.fee,from:m.data.from};m.st=`Angenommen – Ablöse ${fm(m.data.fee)}. Jetzt fehlt noch der Vertrag mit dem Spieler.`;save();render();sheetCon(p.id);break}}else offerAcc(m);save();render();break}
@@ -1551,7 +1564,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'slot':sheetSlot(+b.dataset.i);break;
  case 'asg':{const L=S.C[S.uc].line,i=+b.dataset.i,j=L.indexOf(id);if(j>=0)L[j]=L[i]??null;L[i]=id;closeSheet();save();render();break}
  case 'auto':autoPick(S.uc);save();render();break;
- case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'kv2':U.kt=v;render();break;case 'kvw':U.kvw=v;render();break;
+ case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'kv2':U.kt=v;if(v==='auf'){U.kv='auf'}render();break;case 'kvt':U.kv='tak';U.kt=v;render();scrollTo(0,0);break;case 'kvw':U.kvw=v;render();break;
  case 'ment':S.C[S.uc].ment=+v;save();render();break;
  case 'press':S.C[S.uc].press=+v;save();render();break;
  case 'lg':U.lg=v;render();break;
@@ -1606,6 +1619,15 @@ function updBanner(){if(document.getElementById('upd'))return;const d=document.c
 async function hardReload(){try{if(S)save()}catch(e){}try{await Promise.all(['./','index.html','version.json'].map(u=>fetch(u,{cache:'reload'})))}catch(e){}location.reload()}
 setTimeout(()=>updCheck(false),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck(false)});
 
+// Drag & Drop in der Aufstellung (Kader-Tab)
+(function(){let dg=null;
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest('#main .kl');if(!b||!S)return;dg={id:+b.dataset.kl,x:e.clientX,y:e.clientY,el:null,moved:false,t:Date.now()}},{passive:true});
+ document.addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;if(!dg.moved){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){dg=null;return}if(Math.abs(dx)<10)return;dg.moved=true}
+  if(!dg.el){dg.el=document.createElement('div');dg.el.className='lvghost';dg.el.textContent=nm(dg.id);document.body.appendChild(dg.el)}dg.el.style.left=e.clientX+'px';dg.el.style.top=e.clientY+'px';document.querySelectorAll('#main .slot.hov').forEach(x=>x.classList.remove('hov'));const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest('#main .slot[data-ls]');if(sl)sl.classList.add('hov');e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(dg&&dg.moved)e.preventDefault()},{passive:false});
+ const end=e=>{if(!dg)return;const d=dg;dg=null;if(d.el)d.el.remove();if(!d.moved)return;U.noClick=Date.now();const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest('#main .slot[data-ls]');if(sl)linePlace(d.id,+sl.dataset.ls);else render()};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(dg&&dg.el)dg.el.remove();dg=null});
+})();
 // Drag & Drop: Bankspieler aufs Feld ziehen
 (function(){let dg=null;
  document.addEventListener('pointerdown',e=>{const b=e.target.closest('#live .bn');if(!b||b.classList.contains('off')||!LIVE||!LIVE.M)return;dg={id:+b.dataset.bid,x:e.clientX,y:e.clientY,el:null,moved:false}},{passive:true});

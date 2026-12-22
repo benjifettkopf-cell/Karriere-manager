@@ -96,7 +96,7 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--ac)}
 <header id="top"></header>
 <main id="main"><p class="mu" style="padding-top:40px">Lädt …</p></main>
 <nav id="nav" hidden>
-<button data-act="tab" data-tab="buero"><i>🗂</i>Büro<span class="nb" id="nb"></span></button><button data-act="tab" data-tab="kader"><i>👥</i>Kader</button><button data-act="tab" data-tab="taktik"><i>📋</i>Taktik</button><button data-act="tab" data-tab="liga"><i>🏆</i>Liga</button><button data-act="tab" data-tab="markt"><i>💶</i>Markt</button><button data-act="tab" data-tab="klub"><i>🏟</i>Klub</button>
+<button data-act="tab" data-tab="buero"><i>🗂</i>Büro<span class="nb" id="nb"></span></button><button data-act="tab" data-tab="kader"><i>👥</i>Kader</button><button data-act="tab" data-tab="liga"><i>🏆</i>Liga</button><button data-act="tab" data-tab="markt"><i>💶</i>Markt</button><button data-act="tab" data-tab="klub"><i>🏟</i>Klub</button>
 </nav>
 <div class="back" id="back" hidden><div class="sh" id="sh"></div></div>
 <div id="live" hidden></div>
@@ -303,10 +303,26 @@ select,input{background:#2b2d31;border:1px solid #5a5f66;color:#fff;border-radiu
 .lvs label{margin:0!important;font-size:10px!important;gap:2px!important}.lvs select{min-height:30px!important;font-size:12px!important;padding:2px 6px!important}
 .lvs .lva{grid-column:1/-1;display:flex!important;align-items:center;gap:6px!important;font-size:12px!important}.lvs .lva input{width:auto;min-height:0}
 .lvghost{position:fixed;z-index:200;transform:translate(-50%,-120%);padding:6px 10px;border-radius:8px;background:var(--ok);color:#06210f;font:700 12px 'Titillium Web',sans-serif;pointer-events:none;box-shadow:0 4px 14px #0008}
+.seg.kb6{grid-template-columns:repeat(6,1fr)}.seg.kb6 button{font-size:10px;padding-left:2px;padding-right:2px}
+.au .auh{display:flex;gap:8px;align-items:center;margin-bottom:8px}.au .auh .fl{flex:1;margin:0}.au .auh .btn{width:auto}
+.aug{display:grid;grid-template-columns:108px 1fr;gap:8px;align-items:start}
+.aul{display:flex;flex-direction:column;gap:4px;max-height:min(70vh,560px);overflow:auto;touch-action:pan-y}
+.kl{display:grid;grid-template-columns:auto 1fr auto;column-gap:5px;align-items:center;text-align:left;padding:4px 5px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:inherit;font:inherit;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:grab}
+.kl .pb{font-size:9px;padding:2px 3px}.kl span{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kl small{font-size:10px;opacity:.85;display:flex;align-items:center;gap:3px}.kl small i{width:6px;height:6px;border-radius:50%;display:inline-block}
+.kl.xi{border-color:rgba(60,200,90,.55);background:rgba(60,200,90,.12)}.kl.bad{opacity:.55}
+.aup{margin:0;max-width:none}.aup .slot{width:52px}.aup .slot .dot{transform:scale(.86)}.aup .slot .sp2{font-size:8.5px}.aup .slot .sn{font-size:9.5px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aup .slot.hov .dot{outline:3px solid #fff;outline-offset:2px;filter:brightness(1.3)}
+.auhint{font-size:11px;margin:6px 0}.aus{display:flex;justify-content:space-around;font-size:12px;opacity:.9;margin:4px 0 8px}.aus b{color:var(--ok)}
+.aub{display:flex;gap:8px}.aub .btn{flex:1;padding-top:8px;padding-bottom:8px;font-size:12px}
+.seg.kb3:has(>button:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+.au .auh select{flex:1;min-width:0;padding:8px;font-size:14px;height:auto}
+.aug{grid-template-columns:40% 1fr}
+.kl{grid-template-columns:24px 1fr auto;padding:5px 5px}.kl .pb{text-align:center}
+.aup .slot .sp2{display:none}.aup{aspect-ratio:54/100;max-height:72vh;position:sticky;top:6px}
+.aul{max-height:72vh}
 
 </style>
-<script>window.BUILD_V="2ed9c4f2b0"</script>
+<script>window.BUILD_V="88eb6207c4"</script>
 <script src="wappen.js?v=cd9ad9cb06"></script>
 <script src="daten.js?v=fb8f74565f"></script>
-<script src="spiel.js?v=bae91adbc6"></script>
+<script src="spiel.js?v=b06936c22e"></script>
 </body></html>

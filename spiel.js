@@ -486,13 +486,13 @@ function euroAdvance(k){const c=S.C[S.uc];for(const cp of CPS){const E=S.EU[cp];
   if(nx||i===3)ws.forEach(ci=>cpAdd(ci,1));if(nx){E.ko[i+1]=nx;E.rounds[k+1]=nx.map(x=>x.l1);E.rounds[k+2]=nx.map(x=>x.l2);const m=nx.find(me);if(m)msg(`${E.n}: ${KN[i+1]}`,`${c.n} steht im ${KN[i+1]} der ${E.n}! Gegner: ${cn(m.x===S.uc?m.y:m.x)}. Prämie: ${fm(pay(i+1))}.`)}
   else{E.rounds[16]=[{h:ws[0],a:ws[1],hg:null,ag:null,cp,ko:1,nt:1,lab:`${E.n} · Finale`}];if(ws.includes(S.uc))msg(`${E.n}: Finale!`,`${c.n} steht im Finale der ${E.n} gegen ${cn(ws[0]===S.uc?ws[1]:ws[0])}. Prämie: ${fm(pay(4))}.`)}}
  if(k===16&&E.rounds[16]){E.win=E.rounds[16][0].w;ipAdd(E.win,{cl:6,el:4,ecl:3}[cp]||3);if(E.win===S.uc){titleAdd(E.n);const pz=EUP[cp].win;c.bal+=pz;S.fin.euro+=pz;S.board.conf=cl(S.board.conf+20,0,100);msg(`${E.n} gewonnen!`,`Wahnsinn! ${c.n} gewinnt die ${E.n}. Siegprämie: ${fm(pz)}.`)}else msg(E.n,`${cn(E.win)} gewinnt die ${E.n}.`,'news')}}}
-function aiTransfers(){const all=Object.values(S.P);for(let k=0;k<6;k++){const bi=ri(0,S.C.length-1);if(bi===S.uc)continue;const b=S.C[bi];if(squad(bi).length>=28)continue;const bb=base(b.rep);
+function aiTransfers(){const all=Object.values(S.P);for(let k=0;k<20;k++){const bi=ri(0,S.C.length-1);if(bi===S.uc)continue;const b=S.C[bi];if(squad(bi).length>=28)continue;const bb=base(b.rep);
  const cands=all.filter(p=>p.ln==null&&(p.club===-1||(p.club>=0&&p.club!==S.uc&&p.club!==bi&&S.C[p.club].rep<=b.rep+2))&&p.ovr>=bb-1&&p.ovr<=bb+5&&p.age<=31&&(p.club===-1||val(p)*1.25<=b.bal*0.6));
  if(!cands.length)continue;const p=pick(cands),from=p.club;if(from>=0&&squad(from).length<=19)continue;const fee=from>=0?Math.round(val(p)*(1.1+R()*0.3)/1e5)*1e5:0;
  b.bal-=fee;if(from>=0){S.C[from].bal+=fee;const L=S.C[from].line,j=L.indexOf(p.id);if(j>=0)L[j]=null}setClub(p,bi);p.con=ri(2,5);p.wage=wageFor(p);p.lst=0;
  if(U.ddt&&S.dd){S.dd.n++;const co=lgOf(S.uc).co;const ut=lgOf(S.uc).tier,rel=x=>x>=0&&(S.C[x].lg===S.C[S.uc].lg||(lgOf(x).co===co&&lgOf(x).tier<=ut+1&&S.C[x].par==null));if(fee>=8e6||rel(bi)||rel(from))ddLog(U.ddt,`${fee?'✍️':'🆓'} ${p.n}: ${cn(from)} → ${b.n}${fee?' ('+fm(fee)+')':' (ablösefrei)'}`)}
  if(fee>=2.5e7||(fee>=5e6&&(from>=0&&S.C[from].lg===S.C[S.uc].lg||b.lg===S.C[S.uc].lg)))msg('Transfer-News',`${p.n} wechselt für ${fm(fee)} von ${cn(from)} zu ${b.n}.`,'news')}}
-function faPlace(){const fa=squad(-1).filter(p=>p.ovr>=50&&R()<0.3).sort((a,b)=>b.ovr-a.ovr).slice(0,30);
+function faPlace(){{const f=squad(-1);if(f.length>400){f.sort((a,b)=>b.ovr-a.ovr).slice(400).forEach(p=>delete S.P[p.id]);IDX=null}}const fa=squad(-1).filter(p=>p.ovr>=50&&R()<0.3).sort((a,b)=>b.ovr-a.ovr).slice(0,30);
  fa.forEach(p=>{const cs=[];for(let i=0;i<S.C.length;i++){const x=S.C[i];if(i===S.uc||x.par!=null)continue;const b=base(x.rep);const n=squad(i).length;if(p.ovr>=b-4&&p.ovr<=b+(p.ovr>=80?7:3)&&n<30)cs.push(i)}cs.sort((a,b)=>squad(a).length-squad(b).length);cs.length=Math.min(cs.length,6);if(!cs.length)return;const bi=pick(cs),b=S.C[bi];
   setClub(p,bi);p.con=ri(1,4);p.wage=wageFor(p);p.lst=0;if(U.ddt&&S.dd)ddLog(U.ddt,`🆓 ${p.n}: vereinslos → ${b.n}`);
   if(b.lg===S.C[S.uc].lg||p.ovr>=85)msg('Transfer-News',`Der vereinslose ${p.n} (${p.age} J., Stärke ${p.ovr}) unterschreibt bei ${b.n}.`,'news')})}
@@ -596,6 +596,12 @@ function seasonEnd(){calcLeagues();const c=S.C[S.uc],L=lgOf(S.uc),tb=ltable(L),p
   if(p.club===S.uc&&p.ri)p.wage=Math.round(p.wage*(1+p.ri/100)/1e3)*1e3;if(p.club>=0){p.con--;if(p.con<=0&&p.club===S.uc&&p.opt){p.con=1;delete p.opt;lines.push(`Option gezogen: ${p.n} bleibt ein weiteres Jahr.`)}if(p.con<=0){if(p.club===S.uc){clrCon(p);lines.push(p.n+' verlässt den Verein ablösefrei.');p.club=-1;p.con=0}else if(R()<(p.age>=33?0.5:p.ovr>=base(S.C[p.club].rep)-2||p.age<=23?0.92:0.65)){p.con=ri(1,3);p.wage=wageFor(p)}else{p.club=-1;p.con=0}}}}
  S.C.forEach((x,ci)=>{if(ci===S.uc||x.par!=null)return;const T=Math.max(2e6,squad(ci).reduce((a,p)=>a+p.wage,0)*0.6);if(x.bal>T)x.bal=T+(x.bal-T)*0.4});
  IDX=null;squad(-1).sort((a,b)=>b.ovr-a.ovr).slice(150).forEach(p=>delete S.P[p.id]);IDX=null;
+ {const u2=uc2(),inL=new Set(S.L.flatMap(l=>l.clubs)),YP=['TW','IV','IV','AV','AV','DM','ZM','ZM','OM','FL','FL','ST','ST'];S.C.forEach((x,ci)=>{if(ci===S.uc||ci===u2||!inL.has(ci))return;
+  const b=base(x.rep),n=x.par!=null?ri(1,2):ri(2,3);
+  for(let k=0;k<n;k++){const age=ri(16,18),p=genP(pick(YP),b-10,ci,age,natFor(x.par!=null?x.par:ci)),top=R()<0.04+Math.max(0,x.rep-70)*0.004;
+   p.pot=cl(b+ri(-10,6)+(top?ri(3,9):0),p.ovr+5,Math.min(94,b+11));p.con=ri(2,4);p.wage=Math.max(5e3,Math.round(wageFor(p)*0.6/5e3)*5e3);p.join=S.season+1}
+  const sq=squad(ci);if(sq.length>30){const key=p=>p.ovr-(p.age>=31?3:0);sq.filter(p=>p.ln==null&&p.age>19).sort((a,c)=>key(a)-key(c)).slice(0,sq.length-30).forEach(p=>{const L=x.line||[],j=L.indexOf(p.id);if(j>=0)L[j]=null;if(p.age>=33){delete S.P[p.id]}else{setClub(p,-1);p.con=0}});IDX=null}})}
+ IDX=null;squad(-1).sort((a,b)=>b.ovr-a.ovr).slice(250).forEach(p=>delete S.P[p.id]);IDX=null;
  for(let k=0;k<60;k++){const p=genP(pick(POS),ri(54,74),-1,ri(20,32),pick(FOREIGN));p.con=0}
  S.C.forEach((x,ci)=>{if(ci===S.uc)return;const sq=squad(ci);for(const ps of POS){const n=sq.filter(p=>p.pos===ps).length;for(let k=n;k<tplFor(ci)[ps];k++)genP(ps,base(x.rep)-3,ci,ri(18,24),natFor(ci))}
   const all=squad(ci).sort((a,b)=>a.ovr-b.ovr);while(all.length>28)setClub(all.shift(),-1)});

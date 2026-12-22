@@ -427,7 +427,7 @@ const tgo=(A,B)=>{const f=T=>[0.95,1,1.06][(T.tac||TACD).tempo];return f(A)*f(B)
 const tcard=T=>[0.6,1,1.6][(T.tac||TACD).hard];
 function penTaker(T){const c=S.C[T.ci],of=onField(T);if(c.pk&&of.some(o=>o.id===c.pk))return c.pk;const b=of.filter(o=>o.sp!=='TW').sort((a,b)=>S.P[b.id].ovr*(SW[b.sp]||1)-S.P[a.id].ovr*(SW[a.sp]||1))[0];return b?b.id:null}
 const penConv=p=>cl(0.74+(p.ovr-70)*0.006+(p.chr==='calm'?0.04:p.chr==='hot'?-0.03:0),0.55,0.92);
-function pen(M,s){const T=M.t[s],O=M.t[1-s],tk=penTaker(T);if(!tk)return;const gk=onField(O).find(x=>x.sp==='TW'),p=S.P[tk];M.sh[s]++;
+function pen(M,s){const T=M.t[s],O=M.t[1-s],tk=penTaker(T);if(!tk)return;const gk=onField(O).find(x=>x.sp==='TW'),p=S.P[tk];M.sh[s]++;mxg(M,s,0.76);
  if(R()<penConv(p)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[tk]+=0.8;ev(M,s,'goal',`ELFMETER für ${S.C[T.ci].n}! ${nm(tk)} verwandelt sicher zum ${M.g[0]}:${M.g[1]}`,tk)}
  else{M.rt[tk]-=0.6;if(gk)M.rt[gk.id]+=0.6;ev(M,s,'ch',`Elfmeter für ${S.C[T.ci].n} – ${nm(tk)} scheitert${gk?' an '+nm(gk.id):''}!`)}}
 
@@ -441,10 +441,10 @@ function spTaker(T){const of=onField(T).filter(o=>o.sp!=='TW');if(!of.length)ret
 const hasVAR=ci=>{const L=lgOf(ci);return L.tier===1&&CO[L.co].m>=0.3};
 function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.05);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.25:0.05));M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
 function corner(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const of=onField(T).filter(o=>o.id!==tk.id&&o.sp!=='TW');if(!of.length)return;
- const h=wpick(of,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id],conv=cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8*(M.wf||1),0.01,0.09);
+ const h=wpick(of,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id],conv=cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8*(M.wf||1),0.01,0.09);mst(M,'ck',s);mxg(M,s,conv);
  if(R()<conv){S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;goalFx(M,s,h.id,`TOR für ${S.C[T.ci].n}! Ecke von ${nm(tk.id)}, ${nm(h.id)} köpft zum ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)} ein!`,{sp:1})}
  else if(R()<0.18)ev(M,s,'ch',pick([`Ecke von ${nm(tk.id)} – ${nm(h.id)} köpft knapp drüber.`,`Ecke für ${S.C[T.ci].s}, die Abwehr klärt.`,`Kopfball ${nm(h.id)} nach einer Ecke – gehalten.`]))}
-function freeKick(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const p=S.P[tk.id],conv=cl(0.024*(eff(p,tk.sp)/68)**2*(isFrei(p)?2.4:1)*(M.wf||1),0.005,0.12);
+function freeKick(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const p=S.P[tk.id],conv=cl(0.024*(eff(p,tk.sp)/68)**2*(isFrei(p)?2.4:1)*(M.wf||1),0.005,0.12);mxg(M,s,conv);
  if(R()<conv)goalFx(M,s,tk.id,`TOR für ${S.C[T.ci].n}! ${nm(tk.id)} zirkelt den Freistoß direkt ins Netz – ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)}!`,{sp:2});
  else{const gk=onField(O).find(x=>x.sp==='TW');if(R()<0.45)ev(M,s,'ch',R()<0.5&&gk?`Freistoß von ${nm(tk.id)} – ${nm(gk.id)} fischt ihn aus dem Winkel!`:`Freistoß von ${nm(tk.id)} – knapp über die Latte.`)}}
 function ownGoal(M,s){const T=M.t[s],O=M.t[1-s],d=wpick(onField(O).filter(o=>o.sp!=='ST'),o=>({TW:.5,IV:3,AV:1.5,DM:1}[o.sp]||.4));if(!d)return;M.rt[d.id]-=1;goalFx(M,s,null,`Eigentor! ${nm(d.id)} (${S.C[O.ci].s}) lenkt den Ball ins eigene Tor – ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)}.`,{og:d.id})}
@@ -460,7 +460,7 @@ function specials(M){(M.sx||[]).forEach(([k,m])=>{if(m!==M.min)return;const H=S.
  if(k==='hund')ev(M,-1,'info',pick(['Ein Hund läuft aufs Spielfeld und jagt dem Ball hinterher – das Publikum feiert ihn.','Der Ball ist geplatzt! Kurze Unterbrechung.']));
  if(k==='nebel')ev(M,-1,'info','Der Nebel wird so dicht, dass der Schiedsrichter das Spiel für 20 Minuten unterbricht. Dann geht es weiter.')})}
 function matchFines(M){(M.fines||[]).forEach(([c,f])=>{S.C[c].bal-=f;if(c===S.uc){S.fin.ops+=f;msg('Geldstrafe wegen Pyrotechnik',`Wegen Pyrotechnik im Fanblock muss ${S.C[c].n} ${fm(f)} Strafe zahlen.`)}})}
-function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
+function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);mxg(M,s,conv*(0.5+R()));
  const o=wpick(onField(T),o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(!o)return;const p=S.P[o.id];M.sh[s]++;const gk=onField(O).find(x=>x.sp==='TW');
  if(R()<conv*(M.wf||1)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[o.id]+=1;let at='';
   if(R()<0.75){const a=wpick(onField(T).filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}
@@ -468,9 +468,11 @@ function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**
   ev(M,s,'goal',`TOR für ${S.C[T.ci].n}! ${nm(o.id)} trifft zum ${M.g[0]}:${M.g[1]}${at}`,o.id)}
  else if(R()<0.4){M.sot[s]++;if(gk){M.rt[gk.id]+=0.15;if(R()<0.6)ev(M,s,'ch',pick([`Starke Parade von ${nm(gk.id)} gegen ${nm(o.id)}!`,`${nm(gk.id)} ist zur Stelle und hält den Schuss von ${nm(o.id)}.`,`Kopfball von ${nm(o.id)} – ${nm(gk.id)} pariert.`]))}}
  else if(R()<0.45)ev(M,s,'ch',pick([`${nm(o.id)} zieht ab – knapp vorbei.`,`${nm(o.id)} köpft über das Tor.`,`Der Schuss von ${nm(o.id)} wird geblockt.`,`${nm(o.id)} trifft nur den Pfosten!`,`Freistoß von ${nm(o.id)} – über die Latte.`]))}
+function mst(M,k,s){(M[k]||(M[k]=[0,0]))[s]++}
+function mxg(M,s,v){(M.xg||(M.xg=[0,0]))[s]+=v}
 function card(M,s,o,straight){const p=S.P[o.id],T=M.t[s];if(!straight&&M.yc[o.id]&&R()<0.65)return;
- if(!straight&&!M.yc[o.id]){M.yc[o.id]=1;p.yc++;M.rt[o.id]-=0.3;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2);ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}) – die fünfte, er ist im nächsten Spiel gesperrt.`)}else ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}).`);return}
- const two=!straight;T.on[o.i]=null;M.rt[o.id]-=1.5;p.sus=Math.max(p.sus,(two?1:ri(1,3))+1);
+ if(!straight&&!M.yc[o.id]){mst(M,'yl',s);M.yc[o.id]=1;p.yc++;M.rt[o.id]-=0.3;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2);ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}) – die fünfte, er ist im nächsten Spiel gesperrt.`)}else ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}).`);return}
+ const two=!straight;if(two)mst(M,'yl',s);mst(M,'rd',s);T.on[o.i]=null;M.rt[o.id]-=1.5;p.sus=Math.max(p.sus,(two?1:ri(1,3))+1);
  ev(M,s,'rc',two?`Gelb-Rot für ${nm(o.id)}! ${S.C[T.ci].n} nur noch zu zehnt.`:`Rote Karte für ${nm(o.id)}! ${S.C[T.ci].n} muss in Unterzahl weiterspielen.`,o.id)}
 function injure(M,s,o){const p=S.P[o.id],T=M.t[s],j=R()<0.06?INJ[5]:pick(INJ.slice(0,5)),d=ri(j[1],j[2]);p.inj=d+1;p.injn=j[0];
  ev(M,s,'inj',`${nm(o.id)} verletzt sich (${j[0]}, fällt ca. ${d} ${d===1?'Spiel':'Spiele'} aus).`);
@@ -1502,11 +1504,11 @@ function closeSheet(){$('#back').hidden=true;U.rel=null;U.edp=null}
 // ---------- Live-Spiel ----------
 function openLive(M){M.auto=0;LIVE={M,speed:0,run:true,t:null};$('#live').hidden=false;$('#live').scrollTop=0;tick()}
 function tick(){if(!LIVE)return;clearTimeout(LIVE.t);if(!LIVE.run||LIVE.M.min>=90){drawLive();return}step(LIVE.M);drawLive();LIVE.t=setTimeout(tick,[280,120,40][LIVE.speed])}
-function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp=Math.round(100*M.ps[0]/Math.max(1,M.min));
- const stl=(l,a,b,u='')=>`<div class=stl><b>${a}${u}</b><div><small>${l}</small><span class=sb><i style="width:${a+b?a/(a+b)*100:50}%"></i></span></div><b>${b}${u}</b></div>`;
+function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp=M.min?Math.round(100*M.ps[0]/M.min):50,Z=k=>M[k]||[0,0],xg=Z('xg').map(v=>v.toFixed(2));
+ const stl=(l,a,b,u='')=>`<div class=stl><b>${a}${u}</b><div><small>${l}</small><span class=sb><i style="width:${+a+ +b?+a/(+a+ +b)*100:50}%"></i></span></div><b>${b}${u}</b></div>`;
  let h=`<p class=mu style="text-align:center;margin:4px 0 0">${esc(label(M.f))}</p><div class=lsb><div class=lt>${crest(A.ci,1)}<span>${esc(S.C[A.ci].s)}</span></div><div class=lsc><b class=big>${M.g[0]}:${M.g[1]}</b><small>${end?'Abpfiff':M.min+'. Minute'}</small></div><div class=lt>${crest(B.ci,1)}<span>${esc(S.C[B.ci].s)}</span></div></div><div class=lpb><i style="width:${M.min/90*100}%"></i></div>
  <div class=lctl>${end?'<button class=btn data-act=lend>Spiel beenden</button>':`<button class=btn data-act=lp>${LIVE.run?'Pause & Taktik':'Weiter'}</button><button class="btn s" data-act=ls>Tempo ${['1×','2×','4×'][LIVE.speed]}</button><button class="btn s" data-act=lq>Sofort</button>`}</div>
- ${stl('Ballbesitz',pp,100-pp,'%')}${stl('Schüsse',M.sh[0],M.sh[1])}${stl('Aufs Tor',M.sot[0],M.sot[1])}`;
+ <div class=lst>${stl('Ballbesitz',pp,100-pp,'%')}${stl('xG',xg[0],xg[1])}${stl('Schüsse',M.sh[0],M.sh[1])}${stl('Aufs Tor',M.sot[0],M.sot[1])}${stl('Ecken',Z('ck')[0],Z('ck')[1])}${stl('🟨 Gelb',Z('yl')[0],Z('yl')[1])}${stl('🟥 Rot',Z('rd')[0],Z('rd')[1])}</div>`;
  if(!LIVE.run&&!end){const T=M.t[us],c=S.C[T.ci],F=FORM[c.form]||[],can=T.subs<5,sel=LIVE.sel;
   const bench=T.bench.slice().sort((x,y)=>POS.indexOf(S.P[x].pos)-POS.indexOf(S.P[y].pos)||S.P[y].ovr-S.P[x].ovr);
   h+=`<div class="card tp lv"><div class=lvt><h3>Aufstellung</h3><small>Wechsel ${T.subs} von 5</small></div>

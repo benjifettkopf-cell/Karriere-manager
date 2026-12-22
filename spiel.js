@@ -416,8 +416,8 @@ function step(M){M.min++;const[A,B]=M.t;
  M.t.forEach(T=>onField(T).forEach(o=>{const p=S.P[o.id];p.fit=Math.max(15,p.fit-0.3*(1+0.25*T.press)*tfit(T)*(p.age>30?1.15:1)*(0.7+R()*0.6))}));
  if(R()<0.25*(1+0.03*(A.ment+B.ment))*tgo(A,B))shot(M,R()<sh?0:1,r);if(R()<0.0024)pen(M,R()<sh?0:1);
  for(let s=0;s<2;s++){const T=M.t[s];
-  if(R()<0.0042*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,0)}
-  if(R()<0.00018*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,1)}
+  if(R()<0.017*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,0)}
+  if(R()<0.0004*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,1)}
   if(R()<0.0007){const f=onField(T);if(f.length)injure(M,s,pick(f))}
   if((T.ci!==S.uc||M.auto)&&[60,68,76,84].includes(M.min)&&T.subs<5)aiSub(M,s)}
  if(M.min===45)ev(M,-1,'info','Halbzeit – '+M.g[0]+':'+M.g[1]);
@@ -455,8 +455,8 @@ function fastSim(f){const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={f,t:[A,B],g:
   const n=Math.round(24.5*tgo(A,B)*(s?1-sh:sh)*(0.75+R()*0.5)),conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
   for(let k=0;k<n;k++)if(R()<conv){M.g[s]++;const o=wpick(of,o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(o){S.P[o.id].st.g++;M.rt[o.id]+=1;let at='';if(R()<0.75){const a=wpick(of.filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(o.id)}${at}`,p:o.id})}}
   if(R()<0.11){const tk=penTaker(T);if(tk){const p=S.P[tk];if(R()<penConv(p)){M.g[s]++;p.st.g++;M.rt[tk]+=0.8;M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(tk)} (Elfmeter)`,p:tk,pk:1})}}}
-  if(R()<0.4*tcard(T)){const o=wpick(of,o=>CW[o.sp]);if(o){const p=S.P[o.id];p.yc++;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2)}}}
-  if(R()<0.016){const o=wpick(of,o=>CW[o.sp]);if(o){S.P[o.id].sus=Math.max(S.P[o.id].sus,ri(1,3)+1);M.rt[o.id]-=1.5;M.ev.push({m:ri(20,90),s,t:'rc',txt:`Rote Karte für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}}
+  {const yc={};for(let k=0;k<6;k++){if(R()>=0.27*tcard(T))continue;const o=wpick(of,o=>CW[o.sp]);if(!o)continue;const p=S.P[o.id];if(yc[o.id]){if(R()<0.5){p.sus=Math.max(p.sus,2);M.rt[o.id]-=1.5;M.ev.push({m:ri(50,90),s,t:'rc',txt:`Gelb-Rot für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}continue}yc[o.id]=1;M.rt[o.id]-=0.3;p.yc++;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2)}}}
+  if(R()<0.035*tcard(T)){const o=wpick(of,o=>CW[o.sp]);if(o){S.P[o.id].sus=Math.max(S.P[o.id].sus,ri(1,3)+1);M.rt[o.id]-=1.5;M.ev.push({m:ri(20,90),s,t:'rc',txt:`Rote Karte für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}}
   if(R()<0.063&&of.length){const o=pick(of),p=S.P[o.id],j=R()<0.06?INJ[5]:pick(INJ.slice(0,5)),d=ri(j[1],j[2]);p.inj=d+1;p.injn=j[0];M.ev.push({m:ri(1,90),s,t:'inj',txt:`${nm(o.id)} verletzt (${j[0]}, ca. ${d} Spiele)`})}});
  [A,B].forEach((T,s)=>onField(T).forEach(x=>{M.rt[x.id]+=M.g[s]*0.05-M.g[1-s]*(['TW','IV','AV'].includes(x.sp)?0.25:0.05)}));
  if((f.ko&&M.g[0]===M.g[1])||(f.leg===2&&M.g[0]+f.p1[0]===M.g[1]+f.p1[1]))M.pw=R()<0.5?0:1;M.ev.sort((a,b)=>a.m-b.m);return M}

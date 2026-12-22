@@ -410,14 +410,15 @@ function rate(T){let d=0,m=0,a=0,wd=0,wm=0,wa=0,ivs=0,ivn=0,mid=0,mn=0;const tc=
 function wpick(arr,wf){let s=0;const w=arr.map(x=>{const v=Math.max(0,wf(x));s+=v;return v});if(s<=0)return null;let r=R()*s;for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i]}return arr[arr.length-1]}
 const onField=T=>T.on.map((id,i)=>id==null?null:{id,sp:T.slots[i],i}).filter(Boolean);
 const ev=(M,s,t,txt,p)=>M.ev.push({m:M.min,s,t,txt,p});
-function step(M){M.min++;const[A,B]=M.t;
+function step(M){if(!M.su)matchSetup(M);M.min++;const[A,B]=M.t;specials(M);
  M.t.forEach((T,s)=>{if(T.ci!==S.uc&&M.min>=70){const d=M.g[s]-M.g[1-s];if(d<0)T.ment=2;else if(d>0)T.ment=-1}});
  const r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);M.ps[0]+=sh;M.ps[1]+=1-sh;
  M.t.forEach(T=>onField(T).forEach(o=>{const p=S.P[o.id];p.fit=Math.max(15,p.fit-0.3*(1+0.25*T.press)*tfit(T)*(p.age>30?1.15:1)*(0.7+R()*0.6))}));
- if(R()<0.25*(1+0.03*(A.ment+B.ment))*tgo(A,B))shot(M,R()<sh?0:1,r);if(R()<0.0024)pen(M,R()<sh?0:1);
+ if(R()<0.19*(1+0.03*(A.ment+B.ment))*tgo(A,B))shot(M,R()<sh?0:1,r);if(R()<0.11)corner(M,R()<sh?0:1,r);if(R()<0.036)freeKick(M,R()<sh*0.8+0.1?0:1,r);if(R()<0.0008)ownGoal(M,R()<sh?0:1);
+ M.t.forEach((T,s)=>{if(M.min>=70&&R()<0.012)onField(T).forEach(o=>{const p=S.P[o.id];if(p.fit<38&&!M.kr){M.kr=1;p.fit=15;ev(M,s,'info',`${nm(o.id)} hat Krämpfe und kann kaum noch laufen.`)}})});if(R()<0.0024)pen(M,R()<sh?0:1);
  for(let s=0;s<2;s++){const T=M.t[s];
   if(R()<0.017*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,0)}
-  if(R()<0.0004*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,1)}
+  if(R()<0.00025*tcard(T)){const o=wpick(onField(T),o=>CW[o.sp]);if(o)card(M,s,o,1)}
   if(R()<0.0007){const f=onField(T);if(f.length)injure(M,s,pick(f))}
   if((T.ci!==S.uc||M.auto)&&[60,68,76,84].includes(M.min)&&T.subs<5)aiSub(M,s)}
  if(M.min===45)ev(M,-1,'info','Halbzeit – '+M.g[0]+':'+M.g[1]);
@@ -430,17 +431,48 @@ const penConv=p=>cl(0.74+(p.ovr-70)*0.006+(p.chr==='calm'?0.04:p.chr==='hot'?-0.
 function pen(M,s){const T=M.t[s],O=M.t[1-s],tk=penTaker(T);if(!tk)return;const gk=onField(O).find(x=>x.sp==='TW'),p=S.P[tk];M.sh[s]++;
  if(R()<penConv(p)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[tk]+=0.8;ev(M,s,'goal',`ELFMETER für ${S.C[T.ci].n}! ${nm(tk)} verwandelt sicher zum ${M.g[0]}:${M.g[1]}`,tk)}
  else{M.rt[tk]-=0.6;if(gk)M.rt[gk.id]+=0.6;ev(M,s,'ch',`Elfmeter für ${S.C[T.ci].n} – ${nm(tk)} scheitert${gk?' an '+nm(gk.id):''}!`)}}
+
+// ===== Spielertypen, Standards, Sonderereignisse =====
+const ph=(p,k)=>((p.id*2654435761+k*40503)>>>0)%100;
+const isKopf=p=>p&&['IV','ST','DM'].includes(p.pos)?ph(p,1)<24:p&&p.pos!=='TW'&&ph(p,1)<7;
+const isFrei=p=>p&&['OM','ZM','FL','ST','AV'].includes(p.pos)&&ph(p,2)<10;
+const traitTxt=p=>[isKopf(p)?'Kopfballstark':'',isFrei(p)?'Freistoßspezialist':''].filter(Boolean).join(', ');
+const HW={TW:0,IV:2.4,AV:.6,DM:1,ZM:.6,OM:.5,FL:.5,ST:2.6};
+function spTaker(T){const of=onField(T).filter(o=>o.sp!=='TW');if(!of.length)return null;return of.slice().sort((a,b)=>(eff(S.P[b.id],b.sp)+(isFrei(S.P[b.id])?12:0)+(['OM','ZM','FL'].includes(b.sp)?4:0))-(eff(S.P[a.id],a.sp)+(isFrei(S.P[a.id])?12:0)+(['OM','ZM','FL'].includes(a.sp)?4:0)))[0]}
+const hasVAR=ci=>{const L=lgOf(ci);return L.tier===1&&CO[L.co].m>=0.3};
+function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.05);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.25:0.05));M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
+function corner(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const of=onField(T).filter(o=>o.id!==tk.id&&o.sp!=='TW');if(!of.length)return;
+ const h=wpick(of,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id],conv=cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8*(M.wf||1),0.01,0.09);
+ if(R()<conv){S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;goalFx(M,s,h.id,`TOR für ${S.C[T.ci].n}! Ecke von ${nm(tk.id)}, ${nm(h.id)} köpft zum ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)} ein!`,{sp:1})}
+ else if(R()<0.18)ev(M,s,'ch',pick([`Ecke von ${nm(tk.id)} – ${nm(h.id)} köpft knapp drüber.`,`Ecke für ${S.C[T.ci].s}, die Abwehr klärt.`,`Kopfball ${nm(h.id)} nach einer Ecke – gehalten.`]))}
+function freeKick(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const p=S.P[tk.id],conv=cl(0.024*(eff(p,tk.sp)/68)**2*(isFrei(p)?2.4:1)*(M.wf||1),0.005,0.12);
+ if(R()<conv)goalFx(M,s,tk.id,`TOR für ${S.C[T.ci].n}! ${nm(tk.id)} zirkelt den Freistoß direkt ins Netz – ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)}!`,{sp:2});
+ else{const gk=onField(O).find(x=>x.sp==='TW');if(R()<0.45)ev(M,s,'ch',R()<0.5&&gk?`Freistoß von ${nm(tk.id)} – ${nm(gk.id)} fischt ihn aus dem Winkel!`:`Freistoß von ${nm(tk.id)} – knapp über die Latte.`)}}
+function ownGoal(M,s){const T=M.t[s],O=M.t[1-s],d=wpick(onField(O).filter(o=>o.sp!=='ST'),o=>({TW:.5,IV:3,AV:1.5,DM:1}[o.sp]||.4));if(!d)return;M.rt[d.id]-=1;goalFx(M,s,null,`Eigentor! ${nm(d.id)} (${S.C[O.ci].s}) lenkt den Ball ins eigene Tor – ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)}.`,{og:d.id})}
+const WX=[['Starkregen','Es schüttet wie aus Eimern – der Rasen ist tief.',0.92],['Sturm','Heftiger Wind fegt durchs Stadion.',0.9],['Nebel','Dichter Nebel liegt über dem Platz.',0.93],['Schnee','Es schneit – der Ball rollt schwer.',0.88],['Hitze','Brütende Hitze im Stadion.',0.97]];
+function matchSetup(M){if(M.su)return;M.su=1;M.wf=1;const mo=evDate(Math.min(S.ev,S.cal.length-1)).getMonth(),win=[10,11,0,1,2].includes(mo);
+ if(R()<0.16){let w=pick(WX);if(w[0]==='Schnee'&&!win)w=WX[0];if(w[0]==='Hitze'&&win)w=WX[1];M.wx=w[0];M.wf=w[2];ev(M,-1,'info','Wetter: '+w[1])}
+ const sx=[];if(R()<0.02)sx.push(['flitzer',ri(10,85)]);if(R()<0.035)sx.push(['pyro',ri(5,88)]);if(R()<0.01)sx.push(['licht',ri(20,80)]);if(R()<0.006)sx.push(['schiri',ri(15,80)]);if(R()<0.006)sx.push(['hund',ri(5,85)]);if(M.wx==='Nebel'&&R()<0.15)sx.push(['nebel',ri(30,75)]);M.sx=sx}
+function specials(M){(M.sx||[]).forEach(([k,m])=>{if(m!==M.min)return;const H=S.C[M.t[0].ci],A=S.C[M.t[1].ci];
+ if(k==='flitzer')ev(M,-1,'info',pick(['Ein Flitzer rennt über den Platz! Die Ordner brauchen eine Weile, bis sie ihn erwischen.','Flitzer! Ein Fan stürmt aufs Feld und will ein Selfie – das Spiel ist kurz unterbrochen.']));
+ if(k==='pyro'){const s=R()<0.6?0:1,c=M.t[s].ci,fine=Math.round(Math.max(2e3,4e4*Math.sqrt(cl(mm(c),0.004,1)))/1e3)*1e3;M.fines=M.fines||[];M.fines.push([c,fine]);ev(M,-1,'info',`Pyrotechnik im Fanblock von ${S.C[c].n}! Der Schiedsrichter unterbricht das Spiel für einige Minuten. Dem Verein droht eine Geldstrafe.`)}
+ if(k==='licht'){ev(M,-1,'info','Flutlichtausfall! Das Stadion liegt im Dunkeln, nach 15 Minuten geht es weiter.');M.t.forEach(T=>onField(T).forEach(o=>{const p=S.P[o.id];p.fit=Math.min(100,p.fit+6)}))}
+ if(k==='schiri')ev(M,-1,'info','Der Schiedsrichter verletzt sich und muss ausgewechselt werden – der Vierte Offizielle übernimmt.');
+ if(k==='hund')ev(M,-1,'info',pick(['Ein Hund läuft aufs Spielfeld und jagt dem Ball hinterher – das Publikum feiert ihn.','Der Ball ist geplatzt! Kurze Unterbrechung.']));
+ if(k==='nebel')ev(M,-1,'info','Der Nebel wird so dicht, dass der Schiedsrichter das Spiel für 20 Minuten unterbricht. Dann geht es weiter.')})}
+function matchFines(M){(M.fines||[]).forEach(([c,f])=>{S.C[c].bal-=f;if(c===S.uc){S.fin.ops+=f;msg('Geldstrafe wegen Pyrotechnik',`Wegen Pyrotechnik im Fanblock muss ${S.C[c].n} ${fm(f)} Strafe zahlen.`)}})}
 function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
  const o=wpick(onField(T),o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(!o)return;const p=S.P[o.id];M.sh[s]++;const gk=onField(O).find(x=>x.sp==='TW');
- if(R()<conv){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[o.id]+=1;let at='';
+ if(R()<conv&&hasVAR(M.t[0].ci)&&R()<0.05){M.sot[s]++;ev(M,s,'ch',`${nm(o.id)} trifft – aber der VAR greift ein: ${pick(['Abseits','Handspiel','Foul vorher'])}! Das Tor zählt nicht.`);return}
+ if(R()<conv*(M.wf||1)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[o.id]+=1;let at='';
   if(R()<0.75){const a=wpick(onField(T).filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}
   onField(T).forEach(x=>M.rt[x.id]+=0.05);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.25:0.05));
   ev(M,s,'goal',`TOR für ${S.C[T.ci].n}! ${nm(o.id)} trifft zum ${M.g[0]}:${M.g[1]}${at}`,o.id)}
  else if(R()<0.4){M.sot[s]++;if(gk){M.rt[gk.id]+=0.15;if(R()<0.6)ev(M,s,'ch',pick([`Starke Parade von ${nm(gk.id)} gegen ${nm(o.id)}!`,`${nm(gk.id)} ist zur Stelle und hält den Schuss von ${nm(o.id)}.`,`Kopfball von ${nm(o.id)} – ${nm(gk.id)} pariert.`]))}}
  else if(R()<0.45)ev(M,s,'ch',pick([`${nm(o.id)} zieht ab – knapp vorbei.`,`${nm(o.id)} köpft über das Tor.`,`Der Schuss von ${nm(o.id)} wird geblockt.`,`${nm(o.id)} trifft nur den Pfosten!`,`Freistoß von ${nm(o.id)} – über die Latte.`]))}
-function card(M,s,o,straight){const p=S.P[o.id],T=M.t[s];
+function card(M,s,o,straight){const p=S.P[o.id],T=M.t[s];if(!straight&&M.yc[o.id]&&R()<0.65)return;
  if(!straight&&!M.yc[o.id]){M.yc[o.id]=1;p.yc++;M.rt[o.id]-=0.3;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2);ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}) – die fünfte, er ist im nächsten Spiel gesperrt.`)}else ev(M,s,'yc',`Gelbe Karte für ${nm(o.id)} (${S.C[T.ci].s}).`);return}
- const two=!straight;T.on[o.i]=null;M.rt[o.id]-=1.5;p.sus=Math.max(p.sus,(two?1:ri(1,3))+1);
+ const two=!straight;T.on[o.i]=null;if(T.ci===S.uc&&!M.trib&&R()<0.1){M.trib=1;T.subs=5;M.ev.push({m:M.min,s,t:'info',txt:'Du protestierst zu heftig und wirst vom Schiedsrichter auf die Tribüne geschickt! Du kannst nicht mehr wechseln.'})}M.rt[o.id]-=1.5;p.sus=Math.max(p.sus,(two?1:ri(1,3))+1);
  ev(M,s,'rc',two?`Gelb-Rot für ${nm(o.id)}! ${S.C[T.ci].n} nur noch zu zehnt.`:`Rote Karte für ${nm(o.id)}! ${S.C[T.ci].n} muss in Unterzahl weiterspielen.`,o.id)}
 function injure(M,s,o){const p=S.P[o.id],T=M.t[s],j=R()<0.06?INJ[5]:pick(INJ.slice(0,5)),d=ri(j[1],j[2]);p.inj=d+1;p.injn=j[0];
  ev(M,s,'inj',`${nm(o.id)} verletzt sich (${j[0]}, fällt ca. ${d} ${d===1?'Spiel':'Spiele'} aus).`);
@@ -452,8 +484,13 @@ function aiSub(M,s){const T=M.t[s],o=onField(T).filter(x=>x.sp!=='TW').sort((a,b
  const b=bestBench(T,o.sp);if(b!=null&&eff(S.P[b],o.sp)>eff(S.P[o.id],o.sp)*0.92)doSub(M,s,o.i,b)}
 function fastSim(f){const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={f,t:[A,B],g:[0,0],ev:[],rt:{},fast:1},r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);
  [A,B].forEach((T,s)=>{const of=onField(T);of.forEach(o=>{M.rt[o.id]=6.2;const p=S.P[o.id];p.fit=Math.max(15,p.fit-(22+R()*10)*(1+0.25*T.press)*tfit(T)*(p.age>30?1.1:1))});
-  const n=Math.round(24.5*tgo(A,B)*(s?1-sh:sh)*(0.75+R()*0.5)),conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
+  const n=Math.round(18.6*tgo(A,B)*(s?1-sh:sh)*(0.75+R()*0.5)),conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
   for(let k=0;k<n;k++)if(R()<conv){M.g[s]++;const o=wpick(of,o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(o){S.P[o.id].st.g++;M.rt[o.id]+=1;let at='';if(R()<0.75){const a=wpick(of.filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(o.id)}${at}`,p:o.id})}}
+  {const share=s?1-sh:sh,tk=spTaker(T),O=[A,B][1-s],fg=(id,txt,ex)=>{M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}M.ev.push({m:ri(1,90),s,t:'goal',txt,p:id,...(ex||{})})};
+   if(tk){const hs=of.filter(o=>o.sp!=='TW'&&o.id!==tk.id),cN=Math.round(9.9*share*(0.7+R()*0.6)),fN=Math.round(3.2*(0.1+0.8*share)*(0.6+R()*0.8));
+    for(let k=0;k<cN;k++){if(!hs.length)break;const h=wpick(hs,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id];if(R()<cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8,0.01,0.09)){S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;fg(h.id,`Tor für ${S.C[T.ci].s}: ${nm(h.id)} (Kopfball nach Ecke)`,{sp:1})}}
+    const tp=S.P[tk.id];for(let k=0;k<fN;k++)if(R()<cl(0.024*(eff(tp,tk.sp)/68)**2*(isFrei(tp)?2.4:1),0.005,0.12))fg(tk.id,`Tor für ${S.C[T.ci].s}: ${nm(tk.id)} (Freistoß)`,{sp:2})}
+   if(R()<0.036){const d=wpick(onField(O).filter(o=>o.sp!=='ST'),o=>({TW:.5,IV:3,AV:1.5,DM:1}[o.sp]||.4));if(d){M.rt[d.id]-=1;fg(null,`Eigentor von ${nm(d.id)}`,{og:d.id})}}}
   if(R()<0.11){const tk=penTaker(T);if(tk){const p=S.P[tk];if(R()<penConv(p)){M.g[s]++;p.st.g++;M.rt[tk]+=0.8;M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(tk)} (Elfmeter)`,p:tk,pk:1})}}}
   {const yc={};for(let k=0;k<6;k++){if(R()>=0.27*tcard(T))continue;const o=wpick(of,o=>CW[o.sp]);if(!o)continue;const p=S.P[o.id];if(yc[o.id]){if(R()<0.5){p.sus=Math.max(p.sus,2);M.rt[o.id]-=1.5;M.ev.push({m:ri(50,90),s,t:'rc',txt:`Gelb-Rot für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}continue}yc[o.id]=1;M.rt[o.id]-=0.3;p.yc++;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2)}}}
   if(R()<0.035*tcard(T)){const o=wpick(of,o=>CW[o.sp]);if(o){S.P[o.id].sus=Math.max(S.P[o.id].sus,ri(1,3)+1);M.rt[o.id]-=1.5;M.ev.push({m:ri(20,90),s,t:'rc',txt:`Rote Karte für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}}
@@ -532,7 +569,7 @@ function postEvent(e,fx){S.dn=null;const k=S.cal[e].e,playing=new Set();fx.forEa
  if(!was&&winOpen()){const ex=squad(S.uc).filter(p=>p.con<=1&&p.ln==null);if(ex.length)msg('Auslaufende Verträge',`Diese Verträge enden nach der Saison: ${ex.map(p=>p.n+' ('+p.pos+', '+p.ovr+')').join(', ')}. Wenn du nicht verlängerst, gehen sie im Sommer ablösefrei. Verlängern kannst du im Spielerprofil.`,'news')}
  if(S.ev<NE&&evDate(S.ev).getMonth()===2&&!S.fl.cw){S.fl.cw=1;const ex=squad(S.uc).filter(p=>p.con<=1);if(ex.length)msg('Auslaufende Verträge',`Diese Verträge laufen am Saisonende aus: ${ex.map(p=>p.n+' ('+p.ovr+')').join(', ')}. Verlängere rechtzeitig über das Spielerprofil.`)}
  if(S.board.conf<=8&&c.t.p>=Math.max(8,Math.round(lgOf(S.uc).fx.length*(S.board.fs===S.season?0.6:0.35)))&&posOf(S.uc)>S.board.tgt.pos+2&&!S.own){S.over='fired';S.jobs=jobOffers(-16,-3,3);msg('Entlassen',`Der Vorstand von ${c.n} hat dich entlassen.`)}}
-function playEvent(uM){const e=S.ev,fx=evFix(e);fx.forEach(f=>{if(uM&&f===uM.f)finish(uM);else finish(fastSim(f))});postEvent(e,fx);save();render();if(!S.over)showSummary(e,fx,uM)}
+function playEvent(uM){if(uM)matchFines(uM);const e=S.ev,fx=evFix(e);fx.forEach(f=>{if(uM&&f===uM.f)finish(uM);else finish(fastSim(f))});postEvent(e,fx);save();render();if(!S.over)showSummary(e,fx,uM)}
 function goNext(){if(S.over)return;if(ddActive()){openSheet(`<h2>Deadline Day läuft noch</h2><p>Es ist ${hh(S.dd.h)} Uhr, das Transferfenster schließt um 18 Uhr. Willst du bis zum Transferschluss vorspulen? Offene Angebote verfallen dann.</p><div class=acts><button class=btn data-act=ddgo>Vorspulen und weiter</button><button class="btn s" data-act=close>Zurück</button></div>`);return}if(S.ev>=S.cal.length){seasonEnd();return}
  const fx=evFix(S.ev),pl=new Set();fx.forEach(f=>{pl.add(f.h);pl.add(f.a)});pl.forEach(ci=>{if(ci!==S.uc)quickPick(ci)});
  const f=fx.find(f=>f.h===S.uc||f.a===S.uc);if(!f){playEvent(null);return}U.uf=f;
@@ -543,7 +580,7 @@ function goNext(){if(S.over)return;if(ddActive()){openSheet(`<h2>Deadline Day l�
  <p class=mu>${esc(S.C[o].n)} (${esc(lgOf(o).n)}): Platz ${S.C[o].t.p?posOf(o):'–'}, Form ${formStr(o)}, System ${S.C[o].form}</p>
  ${rp.length?`<p class=t-w>Dein Co-Trainer hat ersetzt: ${esc(rp.join(', '))}</p>`:''}${out.length?`<p class=mu>Fehlen: ${out.map(p=>esc(p.n)+(p.inj?' (verletzt)':' (gesperrt)')).join(', ')}</p>`:''}
  <div class=acts><button class=btn data-act=kick>Anpfiff – Live</button><button class="btn s" data-act=quick>Sofort-Ergebnis</button></div><div class=acts><button class="btn s" data-act=gotak>Aufstellung ändern</button></div>`)}
-function fRep(M){const f=M.f;f.gl=M.ev.filter(x=>(x.t==='goal'||x.t==='rc')&&x.p!=null).sort((a,b)=>a.m-b.m).map(x=>[x.m,x.s,x.p,x.t==='rc'?1:x.pk?2:0]);
+function fRep(M){const f=M.f;f.gl=M.ev.filter(x=>(x.t==='goal'||x.t==='rc')&&(x.p!=null||x.og!=null)).sort((a,b)=>a.m-b.m).map(x=>[x.m,x.s,x.p??x.og,x.t==='rc'?1:x.og!=null?3:x.pk?2:x.sp?3+x.sp:0]);
  const uc=S.C[S.uc];if(f.h===S.uc||f.a===S.uc||(!f.cp&&S.C[f.h].lg===uc.lg)||(f.cp&&f.cp!=='q'&&f.cp!=='cup')){f.rt=Object.keys(M.rt).map(Number).filter(id=>S.P[id]).map(id=>[id,Math.round(cl(M.rt[id],1,10)*10)])}}
 const fxR=x=>{(U.fxr||(U.fxr=[])).push(x);return U.fxr.length-1};
 const rtC=r=>r>=8?'var(--ok)':r>=7?'#a6e36b':r>=6?'var(--ink)':r>=5?'var(--wa)':'var(--ac)';
@@ -551,7 +588,7 @@ function sheetRep(x){const g=x.gl||[],rt=x.rt||[];
  const t2=[x.h,x.a].map(ci=>rt.filter(([id])=>{const p=S.P[id];return p&&p.club===ci}).map(([id,r])=>[S.P[id],r/10]).sort((a,b)=>POS.indexOf(a[0].pos)-POS.indexOf(b[0].pos)));
  const best=rt.slice().sort((a,b)=>b[1]-a[1])[0];
  let h=`<small>${esc(label(x))}</small><div class=vs>${crest(x.h,1)}<b class="big big-res">${x.hg}:${x.ag}${x.pen?'*':''}</b>${crest(x.a,1)}</div><div class=vsn><span>${esc(S.C[x.h].n)}</span><span>${esc(S.C[x.a].n)}</span></div>`;
- h+=g.length?`<div class=rpg>${g.map(([m,s0,id,t])=>`<div class="rg ${s0?'a':'h'}"><span>${m}'</span><b>${t===1?'🟥':'⚽'} ${esc(S.P[id]?nm(id):'?')}${t===2?' (E)':''}</b></div>`).join('')}</div>`:x.hg+x.ag?'':'<p class=mu style="text-align:center">Keine Tore.</p>';
+ h+=g.length?`<div class=rpg>${g.map(([m,s0,id,t])=>`<div class="rg ${s0?'a':'h'}"><span>${m}'</span><b>${t===1?'🟥':'⚽'} ${esc(S.P[id]?nm(id):'?')}${t===2?' (E)':t===3?' (ET)':t===4?' (Ecke)':t===5?' (FS)':''}</b></div>`).join('')}</div>`:x.hg+x.ag?'':'<p class=mu style="text-align:center">Keine Tore.</p>';
  if(best&&S.P[best[0]])h+=`<p class=mu style="text-align:center">Spieler des Spiels: <b>${esc(S.P[best[0]].n)}</b> (${dec(best[1]/10)})</p>`;
  if(rt.length)h+=`<h3>Noten</h3><div class=rpc>${t2.map((l,k)=>`<div><b class=rpt>${esc(S.C[k?x.a:x.h].s)}</b>${l.map(([p,r])=>`<button class=rpr data-act=pl data-id=${p.id}><span class=pb style="--pc:${PC[p.pos]}">${p.pos}</span><span class=rpn>${esc(nm(p.id))}</span><b style="color:${rtC(r)}">${dec(r)}</b></button>`).join('')}</div>`).join('')}</div><p class=mu>Noten von 1 (schwach) bis 10 (überragend). Eingewechselte Spieler stehen mit dabei.</p>`;
  else h+='<p class=mu>Einzelnoten gibt es für Spiele deiner Liga und im Europapokal.</p>';
@@ -1090,7 +1127,7 @@ function vKader0(){const c0kap=S.C[S.uc].kap,sq=squad(S.uc),L=new Set(S.C[S.uc].
 function sheetPlayer(id){const p=S.P[id];if(!p)return;const mine=p.club===S.uc,ps=potStars(p),stars=starHTML(p.pot),avg=p.st.a?dec(p.st.r/p.st.a):'–';
  let h=`<div class=ph>${faceSvg(p,'fl')}<span class=pb style="--pc:${PC[p.pos]}">${p.pos}</span><div><h2>${esc(p.n)}</h2><small>${PN[p.pos]} · ${p.age} Jahre · ${esc(p.na||'')} · ${esc(cn(p.club))}${p.club>=0?' ('+esc(lgOf(p.club).n)+')':''}</small></div><b class="big ovl${kn(p)<100?' est':''}">${ovS(p)}</b></div>`;
  if(U.edp===id){h+=`<h3>Spieler bearbeiten</h3><div class=frm><label>Name<input id=pe-n value="${esc(p.n)}" maxlength=40></label><label>Nationalität (Kürzel)<input id=pe-na value="${esc(p.na||'')}" maxlength=4></label><label>Position<select id=pe-pos>${POS.map(x=>`<option${x===p.pos?' selected':''}>${x}</option>`).join('')}</select></label><label>Alter<input id=pe-age type=number min=15 max=45 value=${p.age}></label><label>Stärke<input id=pe-ovr type=number min=30 max=99 value=${p.ovr}></label><label>Potenzial<input id=pe-pot type=number min=30 max=99 value=${p.pot}></label><button class=btn data-act=psave data-id=${id}>Speichern</button><button class="btn s" data-act=pedx data-id=${id}>Abbrechen</button></div>`;openSheet(h);return}
- h+=`<div class=grid>${[['Talent',potKnown(p)?`<span class=stars>${stars}</span>`:'<span class=mu>unbekannt</span>'],['Marktwert',fm(val(p))],['Gehalt pro Jahr',fm(p.wage)],['Vertrag',p.club===-1?'–':'bis '+(S.season+p.con)+(mine&&p.opt?' (+1 Option)':'')],['Fitness',Math.round(p.fit)+'%'],['Form',formTxt(p.form)],['Nebenpositionen',altS(p)?altOf(p).map(x=>PN[x]).join(', '):'keine'],['Sprachen',esc(lngTxt(p,S.uc))],['Moral',moralTxt(p.mor)+' '+dbS(moodB(p.mor))],['Tagesform',(p.ovr+dayB(p))+' '+dbS(dayB(p))],['Status',p.inj?esc(p.injn||'Verletzt')+' · '+p.inj:p.sus?'Gesperrt · '+p.sus:'Einsatzbereit']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+ h+=`<div class=grid>${[['Talent',potKnown(p)?`<span class=stars>${stars}</span>`:'<span class=mu>unbekannt</span>'],['Marktwert',fm(val(p))],['Gehalt pro Jahr',fm(p.wage)],['Vertrag',p.club===-1?'–':'bis '+(S.season+p.con)+(mine&&p.opt?' (+1 Option)':'')],['Fitness',Math.round(p.fit)+'%'],['Form',formTxt(p.form)],['Nebenpositionen',altS(p)?altOf(p).map(x=>PN[x]).join(', '):'keine'],['Stärken',traitTxt(p)||'–'],['Sprachen',esc(lngTxt(p,S.uc))],['Moral',moralTxt(p.mor)+' '+dbS(moodB(p.mor))],['Tagesform',(p.ovr+dayB(p))+' '+dbS(dayB(p))],['Status',p.inj?esc(p.injn||'Verletzt')+' · '+p.inj:p.sus?'Gesperrt · '+p.sus:'Einsatzbereit']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
  <h3>Diese Saison</h3><div class="grid g4">${[['Spiele',p.st.a],['Tore',p.st.g],['Vorlagen',p.st.as],['Ø Note',avg]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
  if(mine){ensureDyn();const H=hierOf(),rl=rels(p.id).filter(([o])=>S.P[o]);h+=`<h3>Persönlichkeit</h3><div class=grid>${[['Charakter',CHR[p.chr]],['Rolle',H[p.id]],['Ziel',GOAL[p.goal]],['Versprechen',p.prom?'Stammplatz ('+p.prom.s+'/'+p.prom.m+')':'–']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div><p class=mu>${CHRD[p.chr]}${rl.length?' '+rl.map(([o,r])=>(r>0?'Freund von ':'Im Streit mit ')+esc(S.P[o].n)).join(' · ')+'.':''}</p>
  <h3>Gespräch führen</h3><div class=tkg><button class="btn s" data-act=talk data-v=lob data-id=${id}>Loben</button><button class="btn s" data-act=talk data-v=krit data-id=${id}>Kritisieren</button><button class="btn s" data-act=talk data-v=stamm data-id=${id}>Stammplatz versprechen</button><button class="btn s" data-act=talk data-v=ziel data-id=${id}>Nach Zielen fragen</button></div><p id=tres class=res></p>`}

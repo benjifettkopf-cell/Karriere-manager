@@ -1396,7 +1396,7 @@ function vKlub0(){const c=S.C[S.uc],F=S.fin,inc=[['TV-Gelder',F.tv],['Zuschauer'
  <div class=frm><label>Name<input id=ce-n value="${esc(E.n)}" maxlength=40></label><label>Kürzel<input id=ce-s value="${esc(E.s)}" maxlength=4></label><label>Vereinsfarbe<input id=ce-c type=color value="${E.c.length===7?E.c:'#888888'}"></label><label>Stadionname<input id=ce-st value="${esc(E.stad)}" maxlength=40></label><label>Plätze<input id=ce-cap type=number min=1000 max=100000 value=${E.cap}></label><label>Ansehen (40–95)<input id=ce-rep type=number min=40 max=95 value=${Math.round(E.rep)}></label></div>
  <h3>Wappen</h3><div class=acts><span style="display:grid;place-items:center">${crest(ec,1)}</span><label class="btn s" style="display:grid;place-items:center">Bild hochladen<input type=file accept="image/*" data-ch=cimg data-id=${ec} hidden></label>${E.img?`<button class="btn s" data-act=cimgx data-id=${ec}>Entfernen</button>`:''}</div><p class=mu>Ein Bild aus deinen Fotos oder Dateien wird als Wappen verwendet und mit dem Spielstand gespeichert.</p><div class=acts><button class=btn data-act=cesave data-id=${ec}>Speichern</button><button class="btn s" data-act=cesq data-id=${ec}>Kader anzeigen</button></div><p id=ceres class=res></p></section>
  ${vLeagueSet()}<section class=card><h2>Spielstand</h2><p class=mu>Das Spiel speichert automatisch in diesem Browser (Datenbank des Browsers, kein 5-MB-Limit)${U.ssize?` – aktueller Spielstand ${(U.ssize/1048576).toFixed(1).replace('.',',')} MB`:''}. Zur Sicherheit kannst du den Spielstand als Datei sichern und später wieder laden.</p>
- <div class=acts><button class=btn data-act=dl>Spielstand sichern</button><label class="btn s" style="display:grid;place-items:center">Spielstand laden<input type=file accept=".json,application/json" data-ch=imp hidden></label></div><p id=dlres class=res></p>
+ ${window.BUILD_V?`<div class=acts><button class="btn s" data-act=updchk>Nach Updates suchen</button></div><p class=mu id=updres>Version ${window.BUILD_V}</p>`:''}<div class=acts><button class=btn data-act=dl>Spielstand sichern</button><label class="btn s" style="display:grid;place-items:center">Spielstand laden<input type=file accept=".json,application/json" data-ch=imp hidden></label></div><p id=dlres class=res></p>
  <button class="btn s" style="width:100%;margin-top:10px" data-act=ng>${U.ng?'Wirklich alles löschen? Tippen':'Neues Spiel beginnen'}</button></section>`}
 // ===== Karrierestart, Besitzer-Modus, berechnete Ligen, Kader-Ziele =====
 const sstr=ci=>{const o=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return o.length?o.reduce((s,x)=>s+x,0)/o.length:0};
@@ -1481,6 +1481,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'ofacc':offerSell(id,+v);if(S.P[id].club===S.uc)sheetOffer(id);break;
  case 'mfo':U.mfo=!U.mfo;render();break;case 'mfr':U.mf={...MFD};U.mpos='';U.mlg='';U.mq='';render();break;
  case 'go':closeSheet();goNext();break;
+ case 'updchk':updCheck(true);break;
+ case 'updgo':hardReload();break;
  case 'skipm':sheetSkip();break;
  case 'dskip':{const n=+v;if(n)daySkip(n);else{closeSheet();goNext()}break}
  case 'csig':conSign(id);break;
@@ -1552,3 +1554,9 @@ const start=async d=>{const o=d&&d.S?unpack(d.S):null;S=o||await(async()=>{const
 window.claude?.hot?.snapshot?.(()=>S?{S:packState()}:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
+
+// ===== Updates in der Home-Bildschirm-App =====
+function updCheck(manual){if(!window.BUILD_V||!/^https?:/.test(location.protocol))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const el=document.getElementById('updres');if(j&&j.v&&j.v!==window.BUILD_V){updBanner();if(el)el.textContent='Neue Version gefunden.'}else if(manual&&el)el.textContent='Du hast die neueste Version ('+window.BUILD_V+').'}).catch(()=>{const el=document.getElementById('updres');if(manual&&el)el.textContent='Keine Verbindung – später nochmal versuchen.'})}
+function updBanner(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Neue Version verfügbar</span><button class=btn data-act=updgo>Jetzt laden</button>';document.body.appendChild(d)}
+async function hardReload(){try{if(S)save()}catch(e){}try{await Promise.all(['./','index.html','version.json'].map(u=>fetch(u,{cache:'reload'})))}catch(e){}location.reload()}
+setTimeout(()=>updCheck(false),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck(false)});

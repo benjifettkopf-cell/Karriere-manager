@@ -1494,10 +1494,16 @@ function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp
  let h=`<p class=mu style="text-align:center;margin:4px 0 0">${esc(label(M.f))}</p><div class=lsb><div class=lt>${crest(A.ci,1)}<span>${esc(S.C[A.ci].s)}</span></div><div class=lsc><b class=big>${M.g[0]}:${M.g[1]}</b><small>${end?'Abpfiff':M.min+'. Minute'}</small></div><div class=lt>${crest(B.ci,1)}<span>${esc(S.C[B.ci].s)}</span></div></div><div class=lpb><i style="width:${M.min/90*100}%"></i></div>
  <div class=lctl>${end?'<button class=btn data-act=lend>Spiel beenden</button>':`<button class=btn data-act=lp>${LIVE.run?'Pause & Taktik':'Weiter'}</button><button class="btn s" data-act=ls>Tempo ${['1×','2×','4×'][LIVE.speed]}</button><button class="btn s" data-act=lq>Sofort</button>`}</div>
  ${stl('Ballbesitz',pp,100-pp,'%')}${stl('Schüsse',M.sh[0],M.sh[1])}${stl('Aufs Tor',M.sot[0],M.sot[1])}`;
- if(!LIVE.run&&!end){const T=M.t[us],on=onField(T);h+=`<div class="card tp"><h3>Taktik und Wechsel</h3><label>Mentalität<select data-ch=lment>${MENT.map((m,k)=>`<option value=${k-2}${T.ment===k-2?' selected':''}>${m}</option>`).join('')}</select></label><label>Pressing<select data-ch=lpress>${PRESS.map((m,k)=>`<option value=${k-1}${T.press===k-1?' selected':''}>${m}</option>`).join('')}</select></label>
+ if(!LIVE.run&&!end){const T=M.t[us],c=S.C[T.ci],F=FORM[c.form]||[],can=T.subs<5,sel=LIVE.sel;
+  const bench=T.bench.slice().sort((x,y)=>POS.indexOf(S.P[x].pos)-POS.indexOf(S.P[y].pos)||S.P[y].ovr-S.P[x].ovr);
+  h+=`<div class="card tp lv"><div class=lvt><h3>Aufstellung</h3><small>Wechsel ${T.subs} von 5</small></div>
+  <div class=lvg><div class=lvb>${bench.map(id=>{const p=S.P[id];return `<button class="bn${sel===id?' on':''}${can?'':' off'}" data-act=lbsel data-bid=${id}><b class=pb style="--pc:${PC[p.pos]}">${p.pos}</b><span>${esc(nm(id))}</span><small>${p.ovr}</small></button>`}).join('')||'<p class=mu>Keine Ersatzspieler</p>'}</div>
+  <div class="pitch lvp"><i class=hl></i><i class=cc></i><i class="bx t"></i><i class="bx b"></i>${T.slots.map((sp,k)=>{const id=T.on[k],xy=F[k]||[sp,50,50];if(id==null)return `<div class=slot style="left:${xy[1]}%;top:${xy[2]}%"><span class="dot bad" style="--c:#555">–</span><span class=sn>Rot</span></div>`;const p=S.P[id];
+   return `<button class=slot data-act=lslot data-si=${k} style="left:${xy[1]}%;top:${xy[2]}%"><span class="dot${M.yc[id]?' yc':''}" style="--c:${c.c};color:${tc2(c.c)}">${dec(cl(M.rt[id],1,10))}</span><span class=sn>${esc(nm(id))}</span><span class=sp2>${sp} · <b style="color:${p.fit<55?'var(--ac)':p.fit<75?'var(--wa)':'var(--ok)'}">${Math.round(p.fit)}%</b></span></button>`}).join('')}</div></div>
+  <p class="mu lvh">${can?(sel!=null?`<b>${esc(nm(sel))}</b> ausgewählt – tippe auf den Spieler, der raus soll.`:'Zieh einen Spieler von der Bank auf den Spieler, der raus soll. Oder tippe erst auf den Bankspieler, dann auf den Spieler.'):'Alle Wechsel aufgebraucht.'}</p>
+  <div class=lvs><label>Mentalität<select data-ch=lment>${MENT.map((m,k)=>`<option value=${k-2}${T.ment===k-2?' selected':''}>${m}</option>`).join('')}</select></label><label>Pressing<select data-ch=lpress>${PRESS.map((m,k)=>`<option value=${k-1}${T.press===k-1?' selected':''}>${m}</option>`).join('')}</select></label>
   ${TAC.filter(x=>['line','tempo','hard','ctr','trap'].includes(x[0])).map(([tk,l,o])=>`<label>${l}<select data-ch=ltac data-k=${tk}>${o.map((x,v)=>`<option value=${v}${(T.tac||TACD)[tk]===v?' selected':''}>${x}</option>`).join('')}</select></label>`).join('')}
-  <label><span><input type=checkbox data-ch=lauto ${M.auto?'checked':''} style="width:auto;min-height:0;margin-right:8px">Co-Trainer wechselt automatisch</span></label>
-  <p class=mu>Wechsel: ${T.subs} von 5</p>${T.subs<5&&T.bench.length?`<label>Raus<select id=sout>${on.slice().sort((x,y)=>(x.sp==='TW')-(y.sp==='TW')||(S.P[x.id].fit/10+M.rt[x.id])-(S.P[y.id].fit/10+M.rt[y.id])).map(o=>`<option value=${o.i}>${o.sp} ${esc(S.P[o.id].n)} · ${Math.round(S.P[o.id].fit)}% · Note ${dec(cl(M.rt[o.id],1,10))}</option>`).join('')}</select></label><label>Rein<select id=sin>${T.bench.slice().sort((x,y)=>(S.P[x].pos==='TW')-(S.P[y].pos==='TW')||S.P[y].ovr-S.P[x].ovr).map(id=>`<option value=${id}>${S.P[id].pos} ${esc(S.P[id].n)} · Stärke ${S.P[id].ovr}</option>`).join('')}</select></label><button class=btn style="width:100%" data-act=lsub>Einwechseln</button>`:''}</div>`}
+  <label class=lva><input type=checkbox data-ch=lauto ${M.auto?'checked':''}> Co-Trainer wechselt</label></div></div>`}
  h+=`<div>${M.ev.slice().reverse().map(e=>`<div class="te ${e.t}${e.s===us?' us':''}"><span class=tm>${e.m}'</span><span>${esc(e.txt)}</span></div>`).join('')||'<p class=mu>Anpfiff! Der Ball rollt.</p>'}</div>`;
  $('#live').innerHTML=h}
 
@@ -1566,6 +1572,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'lp':LIVE.run=!LIVE.run;tick();break;
  case 'ls':LIVE.speed=(LIVE.speed+1)%3;drawLive();break;
  case 'lq':while(LIVE.M.min<90)step(LIVE.M);LIVE.run=true;drawLive();break;
+ case 'lbsel':{const bid=+b.dataset.bid,T=LIVE.M.t[LIVE.M.t[0].ci===S.uc?0:1];if(T.subs<5){LIVE.sel=LIVE.sel===bid?null:bid;drawLive()}break}
+ case 'lslot':{const M=LIVE.M,us=M.t[0].ci===S.uc?0:1,k=+b.dataset.si;if(LIVE.sel!=null&&M.t[us].subs<5&&M.t[us].on[k]!=null&&M.t[us].bench.includes(LIVE.sel)){doSub(M,us,k,LIVE.sel);LIVE.sel=null}drawLive();break}
  case 'lsub':{const M=LIVE.M,us=M.t[0].ci===S.uc?0:1,i=+$('#sout').value,inn=+$('#sin').value;if(M.t[us].subs<5&&M.t[us].on[i]!=null)doSub(M,us,i,inn);drawLive();break}
  case 'lend':{const M=LIVE.M;clearTimeout(LIVE.t);LIVE=null;$('#live').hidden=true;playEvent(M);break}
  }});
@@ -1591,10 +1599,19 @@ function migrate(){if(!S)return;ipInit();
 const start=async d=>{const o=d&&d.S?unpack(d.S):null;S=o||await(async()=>{const s=await loadLocal();return s&&!s.over?s:null})();IDX=null;migrate();if(S)U.lsel=String(S.C[S.uc].lg);render()};
 window.claude?.hot?.snapshot?.(()=>S?{S:packState()}:{});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
 
 // ===== Updates in der Home-Bildschirm-App =====
 function updCheck(manual){if(!window.BUILD_V||!/^https?:/.test(location.protocol))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const el=document.getElementById('updres');if(j&&j.v&&j.v!==window.BUILD_V){updBanner();if(el)el.textContent='Neue Version gefunden.'}else if(manual&&el)el.textContent='Du hast die neueste Version ('+window.BUILD_V+').'}).catch(()=>{const el=document.getElementById('updres');if(manual&&el)el.textContent='Keine Verbindung – später nochmal versuchen.'})}
 function updBanner(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Neue Version verfügbar</span><button class=btn data-act=updgo>Jetzt laden</button>';document.body.appendChild(d)}
 async function hardReload(){try{if(S)save()}catch(e){}try{await Promise.all(['./','index.html','version.json'].map(u=>fetch(u,{cache:'reload'})))}catch(e){}location.reload()}
 setTimeout(()=>updCheck(false),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck(false)});
+
+// Drag & Drop: Bankspieler aufs Feld ziehen
+(function(){let dg=null;
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest('#live .bn');if(!b||b.classList.contains('off')||!LIVE||!LIVE.M)return;dg={id:+b.dataset.bid,x:e.clientX,y:e.clientY,el:null,moved:false}},{passive:true});
+ document.addEventListener('pointermove',e=>{if(!dg)return;if(!dg.moved&&Math.hypot(e.clientX-dg.x,e.clientY-dg.y)<8)return;dg.moved=true;if(!dg.el){dg.el=document.createElement('div');dg.el.className='lvghost';dg.el.textContent=nm(dg.id);document.body.appendChild(dg.el)}dg.el.style.left=e.clientX+'px';dg.el.style.top=e.clientY+'px';document.querySelectorAll('#live .slot.hov').forEach(x=>x.classList.remove('hov'));const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest('#live .slot[data-si]');if(sl)sl.classList.add('hov');e.preventDefault()},{passive:false});
+ const end=e=>{if(!dg)return;const d=dg;dg=null;if(d.el)d.el.remove();if(!d.moved)return;const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest('#live .slot[data-si]');if(!sl){drawLive();return}const M=LIVE.M,us=M.t[0].ci===S.uc?0:1,k=+sl.dataset.si;if(M.t[us].subs<5&&M.t[us].on[k]!=null&&M.t[us].bench.includes(d.id)){doSub(M,us,k,d.id);LIVE.sel=null}drawLive();window.__lvDragEnd=Date.now()};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{if(dg&&dg.el)dg.el.remove();dg=null});
+})();
+
+}

@@ -189,6 +189,8 @@ const formStr=ci=>(S.C[ci].t.last||[]).map(x=>`<span class="fo ${x}">${x}</span>
 const formTxt=f=>f>1.5?'Top':f>0.5?'Gut':f>-0.5?'Normal':f>-1.5?'Schwach':'Krise';
 const moralTxt=m=>({4:'Überglücklich',2:'Sehr glücklich',1:'Glücklich',0:'Zufrieden','-1':'Etwas unzufrieden','-2':'Unzufrieden','-4':'Will unbedingt weg'})[moodB(m)];
 const dbS=v=>v?`<sup class=${v>0?'t-g':'t-r'}>${v>0?'+':'−'}${Math.abs(v)}</sup>`:'';
+function winId(){if(!S||S.ev>=S.cal.length)return -1;const mo=evDate(S.ev).getMonth();return S.season*2+(mo===0?1:0)}
+const newSign=p=>p&&p.jw!=null&&p.jw===winId()&&winOpen();
 function openAt(d){const mo=d.getMonth();return mo===6||mo===7||mo===0||(mo===8&&d.getDate()<=1)}
 function winOpen(){if(S.ev>=S.cal.length)return false;if(S.dd&&S.dd.e===S.ev&&S.dd.s===S.season&&S.dd.h>=18)return false;return openAt(evDate(S.ev))}
 // ===== Deadline Day =====
@@ -205,7 +207,7 @@ function ddHour(){if(!ddActive())return;const D=S.dd;D.h++;const t=hh(D.h),n0=D.
  S.inbox.forEach(m=>{if((m.kind==='offer'||m.kind==='buyoff')&&!m.st&&m.data&&m.data.dh!=null&&m.data.dh<D.h)m.st='Abgelaufen – der Verein hat sich anderweitig umgesehen.'});
  pbResolve(S.ev,null);U.ddt=t;aiTransfers();aiTransfers();U.ddt=null;rcCheck();if(R()<0.65)ddRumor(t);
  const c=S.C[S.uc],bb=base(c.rep);
- if(D.h<18&&R()<0.25){const cand=squad(S.uc).filter(p=>p.ln==null&&p.ovr>=bb-2&&!S.inbox.some(m=>m.kind==='offer'&&!m.st&&m.data.pid===p.id));
+ if(D.h<18&&R()<0.25){const cand=squad(S.uc).filter(p=>p.ln==null&&!newSign(p)&&p.ovr>=bb-2&&!S.inbox.some(m=>m.kind==='offer'&&!m.st&&m.data.pid===p.id));
   if(cand.length){const p=pick(cand),bs=[];for(let i=0;i<S.C.length;i++)if(i!==S.uc&&S.C[i].par==null&&Math.abs(base(S.C[i].rep)-p.ovr)<=5&&S.C[i].bal>val(p)*1.4)bs.push(i);
    const hc=lgOf(S.uc).co,bh=bs.filter(i=>lgOf(i).co===hc);
    if(bs.length){const bi=pick(bh.length&&R()<0.6?bh:bs),fee=rFee(val(p)*(1.25+R()*0.45));msg(`Last-Minute-Angebot für ${p.n}`,`${S.C[bi].n} (${lgOf(bi).n}) braucht dringend Ersatz und bietet ${fm(fee)} für ${p.n} (Marktwert ${fm(val(p))}). Das Angebot gilt nur bis ${hh(Math.min(18,D.h+2))} Uhr.`,'offer',{pid:p.id,bi,fee,dh:D.h+2});ddLog(t,`📩 ${S.C[bi].n} bietet ${fm(fee)} für deinen Spieler ${p.n}!`)}}}
@@ -496,7 +498,7 @@ function faPlace(){{const f=squad(-1);if(f.length>400){f.sort((a,b)=>b.ovr-a.ovr
  fa.forEach(p=>{const cs=[];for(let i=0;i<S.C.length;i++){const x=S.C[i];if(i===S.uc||x.par!=null)continue;const b=base(x.rep);const n=squad(i).length;if(p.ovr>=b-4&&p.ovr<=b+(p.ovr>=80?7:3)&&n<30)cs.push(i)}cs.sort((a,b)=>squad(a).length-squad(b).length);cs.length=Math.min(cs.length,6);if(!cs.length)return;const bi=pick(cs),b=S.C[bi];
   setClub(p,bi);p.con=ri(1,4);p.wage=wageFor(p);p.lst=0;if(U.ddt&&S.dd)ddLog(U.ddt,`🆓 ${p.n}: vereinslos → ${b.n}`);
   if(b.lg===S.C[S.uc].lg||p.ovr>=85)msg('Transfer-News',`Der vereinslose ${p.n} (${p.age} J., Stärke ${p.ovr}) unterschreibt bei ${b.n}.`,'news')})}
-function incomingOffers(){const c=S.C[S.uc],bb=base(c.rep);squad(S.uc).forEach(p=>{if(p.ln!=null)return;if(S.inbox.some(m=>m.kind==='offer'&&!m.st&&m.data.pid===p.id))return;
+function incomingOffers(){const c=S.C[S.uc],bb=base(c.rep);squad(S.uc).forEach(p=>{if(p.ln!=null||newSign(p))return;if(S.inbox.some(m=>m.kind==='offer'&&!m.st&&m.data.pid===p.id))return;
  const ch=p.lst?0.3:(p.ovr>=bb+3?0.02:0);if(R()>=ch)return;
  const bs=[];for(let i=0;i<S.C.length;i++)if(i!==S.uc&&base(S.C[i].rep)>=p.ovr-6&&S.C[i].bal>val(p)*0.8)bs.push(i);if(!bs.length)return;const bi=pick(bs);
  const fee=Math.round(val(p)*(p.lst?0.75+R()*0.35:1.15+R()*0.4)/1e5)*1e5;
@@ -733,11 +735,11 @@ function conTxt(p){const a=[`Vertrag bis ${S.season+p.con}`,`Gehalt ${fm(p.wage)
 function brokeN(p){if(p.fu!=='N')return'';squad(S.uc).forEach(o=>{if(o.id!==p.id)o.mor=cl(o.mor-6,0,100)});return ` Du hattest ihm versprochen, ihn nicht zu verkaufen – die Mannschaft ist enttäuscht.`}
 function soCut(p,fee){if(!p.so)return'';const a=Math.round(fee*p.so/100);S.C[S.uc].bal-=a;S.fin.sales-=a;return ` ${p.so} % (${fm(a)}) gehen als Weiterverkaufsbeteiligung an ${p.n}.`}
 function clrCon(p){['so','rc','opt','rl','fu','ri','ap','mp','fa'].forEach(k=>delete p[k])}
-function rcCheck(){if(!winOpen())return;const c=S.C[S.uc];squad(S.uc).forEach(p=>{if(!p.rc||p.ln!=null||R()>=0.05)return;
+function rcCheck(){if(!winOpen())return;const c=S.C[S.uc];squad(S.uc).forEach(p=>{if(!p.rc||p.ln!=null||newSign(p)||R()>=0.05)return;
  const bs=[];for(let i=0;i<S.C.length;i++){const x=S.C[i];if(i!==S.uc&&x.par==null&&x.rep>=c.rep-3&&base(x.rep)>=p.ovr-3&&x.bal>=p.rc*1.1)bs.push(i)}if(!bs.length)return;const bi=pick(bs),b=S.C[bi],fee=p.rc;
  const t=soCut(p,fee);c.bal+=fee;S.fin.sales+=fee;b.bal-=fee;const j=c.line.indexOf(p.id);if(j>=0)c.line[j]=null;clrCon(p);setClub(p,bi);p.lst=0;p.con=ri(2,5);p.wage=wageFor(p);
  msg(`Ausstiegsklausel gezogen: ${p.n}`,`${b.n} zahlt die Ausstiegsklausel von ${fm(fee)}. ${p.n} wechselt sofort – du konntest nichts dagegen tun.${t}`);if(ddActive())ddLog(hh(S.dd.h),`🚨 ${b.n} zieht die Ausstiegsklausel von ${p.n}!`)})}
-function signP(p,fee,yrs,T){const c=S.C[S.uc],free=p.club===-1,pid=p.id;
+function signP(p,fee,yrs,T){const c=S.C[S.uc],free=p.club===-1,pid=p.id;p.jw=winId();
  const from=p.club,wage=T?T.w:demand(p);clrCon(p);if(T){if(T.so)p.so=T.so;if(T.rc)p.rc=T.rc;if(T.op)p.opt=1;if(T.rl)p.rl=T.rl;if(T.rl==='S')p.prom={s:0,m:0};['fu','ri','ap','mp','fa'].forEach(k=>{if(T[k])p[k]=T[k]})}if(!free){S.C[from].bal+=fee;const L=S.C[from].line,j=L.indexOf(pid);if(j>=0)L[j]=null}
  c.bal-=fee;S.fin.buys+=fee;setClub(p,S.uc);p.con=yrs;p.wage=wage;p.lst=0;p.mor=80;delete S.neg[pid];
  if(!free){if(squad(from).length<18)genP(p.pos,base(S.C[from].rep)-3,from,ri(18,22),natFor(from));quickPick(from)}
@@ -749,6 +751,7 @@ function extend(pid){const p=S.P[pid],y=+document.getElementById('ext').value,sa
  if(p.mor<35&&R()<0.6){p.noext=tag;save();return say(`${esc(p.n)} ist unzufrieden mit seiner Rolle und lehnt ab.`)}
  p.mor=cl(p.mor+(d>=p.wage*1.3?18:5),0,100);p.con=y;p.wage=d;msg('Vertrag verlängert',`${p.n} hat bis ${S.season+y} verlängert (${fm(d)} pro Jahr).`);save();render();sheetPlayer(pid);document.getElementById('res').innerHTML=`<span class=okt>Unterschrieben – Vertrag bis ${S.season+y}.</span>`}
 function offerAcc(m){const p=S.P[m.data.pid];if(!p||!winOpen()||p.club!==S.uc){m.st='Das Angebot ist nicht mehr gültig.';return}
+ if(newSign(p)){m.st='Nicht möglich – neu verpflichtete Spieler können erst im nächsten Transferfenster verkauft werden.';return}
  if(ddFail()){m.st='Geplatzt – die Unterlagen kamen zu spät bei der Liga an. Der Spieler bleibt.';ddLog(hh(S.dd.h),`❌ Verkauf von ${p.n} geplatzt – Papiere zu spät!`);return}
  if(ddActive()){S.dd.mine.push(p.n+' verkauft');ddLog(hh(S.dd.h),`💰 ${p.n} wechselt für ${fm(m.data.fee)} zu ${S.C[m.data.bi].n}.`)}
  const b=S.C[m.data.bi],c=S.C[S.uc],sot=soCut(p,m.data.fee)+brokeN(p);clrCon(p);c.bal+=m.data.fee;S.fin.sales+=m.data.fee;b.bal-=m.data.fee;const j=c.line.indexOf(p.id);if(j>=0)c.line[j]=null;
@@ -768,12 +771,12 @@ function offerTo(pid,ci,ask){const p=S.P[pid],I=bidInt(p,ci),mx=bidMax(p,ci,I),O
  const fee=Math.round(Math.min(ask,mx*(0.82+R()*0.15))/1e4)*1e4;O[ci]={st:'bid',fee,mx,r:0,msg:fee<ask?'Unter deiner Forderung':''}}
 function offerMore(pid,ci){const O=U.ofr[pid][ci],ask=Math.round(O.fee*1.12/1e4)*1e4;O.r++;
  if(ask<=O.mx){O.fee=ask;O.msg='Der Verein erhöht sein Angebot.'}else if(R()<0.35+O.r*0.2){O.st='no';O.why='Verhandlungen abgebrochen'}else{O.fee=Math.round(O.mx/1e4)*1e4;O.msg='Das ist das letzte Angebot.';O.last=1}}
-function offerSell(pid,ci){const p=S.P[pid],O=U.ofr[pid][ci],b=S.C[ci],c=S.C[S.uc];if(!winOpen())return say('Das Transferfenster ist geschlossen.');
+function offerSell(pid,ci){const p=S.P[pid],O=U.ofr[pid][ci],b=S.C[ci],c=S.C[S.uc];if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(newSign(p))return say('Neu verpflichtete Spieler kannst du erst im nächsten Transferfenster verkaufen. Verleihen geht sofort.');
  const gap=S.C[p.club].rep-b.rep,wl=gap<=5?1:cl(1-(gap-5)/15,0,1)+(p.mor<45?0.3:0);if(R()>wl){O.st='no';O.why=`${p.n} will nicht zu ${b.n} wechseln`;return}
  const sot=soCut(p,O.fee)+brokeN(p);clrCon(p);c.bal+=O.fee;S.fin.sales+=O.fee;b.bal-=O.fee;const j=c.line.indexOf(p.id);if(j>=0)c.line[j]=null;setClub(p,ci);p.lst=0;p.con=ri(2,5);p.wage=wageFor(p);
  msg('Spieler verkauft',`${p.n} wechselt für ${fm(O.fee)} zu ${b.n}.${sot}`);U.ofr[pid]={};closeSheet();save();render()}
 function sheetOffer(pid){const p=S.P[pid];if(!p||p.club!==S.uc)return;const lg=U.ofl??'',ask=U.ofa?.[pid]??Math.round(val(p)/1e5)/10,T=offerTargets(p,lg,(parseFloat(String(ask).replace(',','.'))||0)*1e6),O=(U.ofr||{})[pid]||{};
- let h=`<h2>${esc(p.n)} anbieten</h2><p class=mu>Marktwert ${fm(val(p))} · ${p.age} J. · ${p.pos} · Stärke ${p.ovr}</p>${winOpen()?'':'<p class=t-w>Das Transferfenster ist geschlossen. Du kannst schon anbieten, aber erst im Fenster verkaufen.</p>'}
+ let h=`<h2>${esc(p.n)} anbieten</h2><p class=mu>Marktwert ${fm(val(p))} · ${p.age} J. · ${p.pos} · Stärke ${p.ovr}</p>${newSign(p)?'<p class=t-w>Neu verpflichtet: Diesen Spieler kannst du erst im nächsten Transferfenster verkaufen. Verleihen geht sofort.</p>':''}${winOpen()?'':'<p class=t-w>Das Transferfenster ist geschlossen. Du kannst schon anbieten, aber erst im Fenster verkaufen.</p>'}
  <div class=mfg><label>Preis (Mio. €)<input type=text inputmode=decimal id=ofa value="${ask}" data-ch=ofa data-id=${pid}></label><label>Liga${lgSelect('ofl',lg,`<option value=""${lg===''?' selected':''}>Alle Ligen (beste Interessenten)</option>`)}</label></div>
  ${T.length?`<button class=btn style="width:100%;margin:10px 0" data-act=ofall data-id=${pid}>An alle ${T.length} anbieten</button>`:''}<div class=list>`;
  h+=T.length?T.map(([ci,I])=>{const o=O[ci],x=S.C[ci];return `<div class=ofr><span class=ofc>${crest(ci)}<span><b>${esc(x.n)}</b><small>${esc(S.L[x.lg].n)} · ${I>1?'Sehr interessiert':I>0.7?'Interessiert':'Vielleicht'}</small></span></span>
@@ -1280,7 +1283,7 @@ const MFD={lng:false,na:'',amin:'',amax:'',smin:'',smax:'',tal:'',vmin:'',vmax:'
 const potStars=p=>Math.floor(starsOf(p.pot));
 let NAL=null;const naList=()=>NAL||(NAL=[...new Set(Object.values(S.P).map(p=>p.na).filter(Boolean))].sort());
 function willGap(p){const c=S.C[S.uc],mr=S.mr??cl(c.rep-30,20,60),me=c.rep+(mr-50)/10,q=p.ovr-base(c.rep);
- if(q>9)return 99;if(p.club===-1){const lf=lngFit(p,S.uc);return (q>6?6:-2)+(lf===2?-1:lf===1?1:4)}
+ if(q>9)return 99;if(p.club===-1){const lf=lngFit(p,S.uc),co=CO[lgOf(S.uc).co],fo=p.na&&p.na!==co.id;return -2+Math.max(0,q)*0.5+(lf===2?-1:lf===1?1:4)+(fo&&co.m<0.25?1.5:0)+(fo&&p.age<=25&&q>2?1:0)}
  const fc=S.C[p.club],sameCo=S.L[fc.lg].co===S.L[c.lg].co,sq=squad(p.club).map(x=>x.ovr).sort((a,b)=>b-a),rk=sq.indexOf(p.ovr),fringe=rk>=16||(fc.line&&!fc.line.includes(p.id)&&rk>=12);
  ipInit();let g=sameCo?fc.rep-me:(fc.ip+2)-(c.ip+(mr-50)/10);{const lf=lngFit(p,S.uc);if(!sameCo)g+=lf===2?-2:lf===1?1:4}g+=fringe?-4:fc.line&&fc.line.includes(p.id)?3:0;if(q>4)g+=q-4;return g}
 const willChance=p=>{const g=willGap(p);return g<=0?1:g>=8?0:(8-g)/8*0.75};

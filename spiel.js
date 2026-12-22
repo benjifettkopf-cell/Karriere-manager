@@ -335,18 +335,19 @@ function setBudget(){const lock=!!S.lock;S.bud={lock};if(lock)msg('Sparkurs vom 
 const canSpend=()=>{const c=S.C[S.uc];if(S.bud&&S.bud.lock)return Math.max(0,Math.min(c.bal,(S.fin.sales||0)-(S.fin.buys||0)));return Math.max(0,c.bal)};
 const KR=[[1,0.039],[3,0.049],[5,0.059]];
 const krOpen=()=>(S.kr||[]).reduce((x,k)=>x+k.rest,0);
-const krMax=()=>Math.max(0,Math.round((Math.max(3e5,scl()*0.8)-(S.kr||[]).reduce((x,k)=>x+k.a,0))/1e5)*1e5);
+const krMax=()=>Math.max(0,Math.round((Math.max(3e5,scl()*0.8)-(S.kr||[]).reduce((x,k)=>x+k.a,0))/1e3)*1e3);
+const pNum=v=>{const x=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:0};
 const ann=(a,r,y)=>a*r/(1-(1+r)**-y);
-function krTake(a,yi){const[y,r]=KR[yi]||KR[1];a=Math.min(+a,krMax());if(a<1e5)return;const c=S.C[S.uc],pa=ann(a,r,y);S.kr=(S.kr||[]).concat({a,r,y,pa,rest:pa*y,s:S.season});c.bal+=a;
+function krTake(a,yi){const[y,r]=KR[yi]||KR[1];a=Math.round(+a);if(!(a>0)||a>krMax())return;const c=S.C[S.uc],pa=ann(a,r,y);S.kr=(S.kr||[]).concat({a,r,y,pa,rest:pa*y,s:S.season});c.bal+=a;
  msg('Kredit aufgenommen',`Die Bank überweist ${fm(a)} (${(r*100).toFixed(1).replace('.',',')} % Zinsen, ${y} ${y>1?'Jahre':'Jahr'}). Du zahlst ${fm(pa)} pro Saison zurück, insgesamt ${fm(pa*y)}.${S.bud&&S.bud.lock?' Wegen des Sparkurses darfst du das Geld nicht für Transfers ausgeben.':''}`,'news')}
 function krStep(){if(!S.kr||!S.kr.length)return;const c=S.C[S.uc],NE=S.cal.length;let t=0;S.kr.forEach(k=>{const p=Math.min(k.rest,k.pa/NE);k.rest-=p;t+=p});S.kr=S.kr.filter(k=>k.rest>1);c.bal-=t;S.fin.kred=(S.fin.kred||0)+t}
 function vBud(){const mx=krMax(),c=S.C[S.uc];
  return `${S.bud&&S.bud.lock?'<section class=card><h2>Sparkurs</h2><p class=t-r>Der Verein hat die letzte Saison im Minus beendet. Du darfst diese Saison nur ausgeben, was du durch Verkäufe einnimmst.</p><p>Noch ausgebbar: <b>'+fm(canSpend())+'</b></p></section>':''}
  <section class=card><h2>Kredite</h2>${(S.kr||[]).length?S.kr.map(k=>`<div class=br><span>${fm(k.a)} · ${(k.r*100).toFixed(1).replace('.',',')} % · ${k.y} J.</span><span>${fm(k.pa)}/Saison</span><b>noch ${fm(k.rest)}</b></div>`).join(''):'<p class=mu>Du hast keine offenen Kredite.</p>'}
  <p class=mu>Die Raten werden über die Saison verteilt abgebucht. Kreditrahmen noch: <b>${fm(mx)}</b>.</p>
- ${mx>=1e5?`<label class=fl>Betrag<select id=kra>${[0.25,0.5,1].map(f=>Math.round(mx*f/1e5)*1e5).filter((v,i,a)=>v>=1e5&&a.indexOf(v)===i).map(v=>`<option value=${v}>${fm(v)}</option>`).join('')}</select></label>
+ ${mx>=1e3?`<label class=fl>Betrag (Tsd. €)<input id=kra type=text inputmode=decimal autocomplete=off placeholder="z. B. 40" value="${esc(U.kra||'')}"></label>
  <label class=fl>Laufzeit<select id=kry>${KR.map(([y,r],i)=>`<option value=${i}${i===1?' selected':''}>${y} ${y>1?'Jahre':'Jahr'} · ${(r*100).toFixed(1).replace('.',',')} % Zinsen</option>`).join('')}</select></label>
- <button class=btn style="width:100%" data-act=krt>${U.krc?'Wirklich aufnehmen? Tippen':'Kredit aufnehmen'}</button>`:'<p class=t-w>Dein Kreditrahmen ist ausgeschöpft.</p>'}</section>`}
+ <button class=btn style="width:100%" data-act=krt>${U.krc?'Wirklich '+fm(pNum(U.kra)*1e3)+' aufnehmen? Tippen':'Kredit aufnehmen'}</button><p id=krres class=res></p>`:'<p class=t-w>Dein Kreditrahmen ist ausgeschöpft.</p>'}</section>`}
 // ===== Zweite Mannschaft =====
 const isRes=i=>S.C[i]&&S.C[i].par!=null;
 function linkRes(){const byN={};S.C.forEach((c,i)=>{byN[S.L[c.lg].co+'|'+c.n]=i});S.C.forEach((c,i)=>{if(c.n==='HJK Klubi 04'){const p=byN[S.L[c.lg].co+'|HJK'];if(p!=null)c.par=p;return}const m=c.n.match(/^(.*) (II|III)$/);if(m){const p=byN[S.L[c.lg].co+'|'+m[1]+(m[2]==='III'?' II':'')];if(p!=null)c.par=p}})}
@@ -703,15 +704,15 @@ function conVal(p,o){const B=conBase(p),young=p.age<=21,rf={S:0.95,R:B.exS?1.1:1
  const n=S.neg[p.id]||{},bad=(n.fd||[]).filter(f=>(f.k==='maxY'&&o.y>f.v)||(f.k==='minY'&&o.y<f.v)||(f.k==='role'&&o.rl!=='S')||(f.k==='fa'&&!o.fa)||(f.k==='rc'&&!o.rc));
  const cost=o.hg+Array.from({length:o.y},(_,k)=>o.w*Math.pow(1+o.ri/100,k)).reduce((a,b)=>a+b,0)+o.ap*G*o.y+o.mp*tp*o.y;
  return{v,W,eff,G,tp,bad,cost}}
-function conRead(){const g=id=>document.getElementById(id),num=id=>Math.max(0,parseFloat(String((g(id)||{}).value||'0').replace(',','.'))||0);
- return{w:Math.round(num('cw'))*1e3,y:+g('cy').value,hg:Math.round(num('chg'))*1e3,so:+g('cso').value,rc:+g('crc').value,op:+g('cop').value,rl:g('crl').value,fu:g('cfu').value,ri:+g('cri').value,ap:Math.round(num('cap'))*100,mp:Math.round(num('cmp'))*1e3,fa:g('cfa').checked?1:0,lw:g('clw').checked?1:0}}
+function conRead(){const g=id=>document.getElementById(id),num=id=>Math.max(0,pNum((g(id)||{}).value)),rcE=num('crc')*1e6,cp=S.P[+((g('cmood')||{}).dataset||{}).id],mv=Math.max(1,cp?val(cp):1);
+ return{w:Math.round(num('cw'))*1e3,y:+g('cy').value,hg:Math.round(num('chg'))*1e3,so:Math.min(100,num('cso')),rc:rcE>0?Math.max(0.01,rcE/mv):0,rcE,op:+g('cop').value,rl:g('crl').value,fu:g('cfu').value,ri:num('cri'),ap:Math.round(num('cap'))*100,mp:Math.round(num('cmp'))*1e3,fa:g('cfa').checked?1:0,lw:g('clw').checked?1:0}}
 function conLive(){const el=document.getElementById('cmood');if(!el)return;const p=S.P[+el.dataset.id],n=negOf(p.id),o=conRead(),X=conVal(p,o),r=X.v/(n.t||1),fee=n.ag?n.ag.fee:0;
  const lv=X.bad.length?['Erfüllt seine Forderungen nicht','var(--ac)',0.08]:r>=1?['Sehr gut – er würde unterschreiben','var(--ok)',1]:r>=0.95?['Gut – fast am Ziel','var(--ok)',0.8]:r>=0.85?['Grundlage für weitere Verhandlungen','var(--wa)',0.55]:r>=0.7?['Schlecht','var(--ac)',0.3]:['Inakzeptabel','var(--ac)',0.1];
  el.innerHTML=`<span class=cbar><i style="width:${Math.round(lv[2]*100)}%;background:${lv[1]}"></i><b>${lv[0]}</b></span>`;
  const tc=document.getElementById('ctot');if(tc)tc.innerHTML=`Gesamtwert: <b>${fm(fee+X.cost)}</b><small>${fee?fm(fee)+' Ablöse + ':''}${fm(X.cost)} Vertrag über ${o.y} ${o.y>1?'Jahre':'Jahr'} (Gehalt, Handgeld, geschätzte Prämien)</small>`}
 function conSuggest(pid){const p=S.P[pid],n=negOf(pid),o=conRead();(n.fd||[]).forEach(f=>{if(f.k==='maxY'&&o.y>f.v)o.y=f.v;if(f.k==='minY'&&o.y<f.v)o.y=f.v;if(f.k==='role')o.rl='S';if(f.k==='fa')o.fa=1;if(f.k==='rc'&&!o.rc)o.rc=3});
  const X=conVal(p,{...o,w:0}),need=((n.t+0.01+R()*0.05)-X.v)*X.W/(1+o.ri/100*(o.y-1)/2);const g=id=>document.getElementById(id);
- g('cw').value=Math.max(1,Math.ceil(need/5e3)*5);g('cy').value=o.y;g('crl').value=o.rl;g('cfa').checked=!!o.fa;g('crc').value=o.rc;conLive()}
+ g('cw').value=Math.max(1,Math.ceil(need/5e3)*5);g('cy').value=o.y;g('crl').value=o.rl;g('cfa').checked=!!o.fa;if(o.rc&&!o.rcE)g('crc').value=String(Math.round(val(p)*o.rc/1e5)/10).replace('.',',');conLive()}
 function sheetCon(pid){const p=S.P[pid];if(!p)return;const n=conInit(p),free=p.club===-1,B=conBase(p),v=val(p),c=S.C[S.uc];
  let h=`<h2>Spielerverhandlungen</h2><p class=mu>${esc(p.n)} · ${PN[p.pos]} · ${p.age} J. · Stärke ${ovS(p)} · ${free?'vereinslos':esc(cn(p.club))}</p><p class=okt>${free?'Vereinslos – keine Ablöse.':'Mit Verein für '+fm(n.ag?n.ag.fee:0)+' einig.'}</p>`;
  if(n.dead){openSheet(h+`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`);return}
@@ -734,14 +735,14 @@ function sheetCon(pid){const p=S.P[pid];if(!p)return;const n=conInit(p),free=p.c
  <h3>Versprechen</h3><div class=frm><label>Rolle in der Mannschaft${sel('crl',Object.entries(ROLE).map(([k,l])=>[k,l]),B.exS?'S':'R')}</label>
  <label>Zukunft des Spielers${sel('cfu',[['','–'],['N','Wir verkaufen dich nicht']],'')}</label></div>
  <h3>Vertragsparameter</h3><div class=frm><label>Laufzeit${sel('cy',[1,2,3,4,5].map(y=>[y,`${y} ${y>1?'Jahre':'Jahr'} (bis ${S.season+y})`]),3)}</label>
- <label>Grundgehalt pro Jahr (Tsd. €)<input id=cw type=number inputmode=decimal min=0 step=5 value=${w0}></label>
- <label>Handgeld (Tsd. €, einmalig)<input id=chg type=number inputmode=decimal min=0 step=5 value=0></label>
+ <label>Grundgehalt pro Jahr (Tsd. €)<input id=cw type=text inputmode=decimal autocomplete=off value=${w0}></label>
+ <label>Handgeld (Tsd. €, einmalig)<input id=chg type=text inputmode=decimal autocomplete=off value=0></label>
  <h4>Zusätzliche Vertragsparameter</h4>
- <label>Jährliche Gehaltserhöhung${sel('cri',[[0,'keine'],[2,'2 %'],[5,'5 %'],[10,'10 %']],0)}</label>
- <label>Auflaufprämie pro Spiel (Hundert €)<input id=cap type=number inputmode=decimal min=0 step=1 value=0></label>
- <label>Meisterprämie (Tsd. €)<input id=cmp type=number inputmode=decimal min=0 step=5 value=0></label>
- <label>Weiterverkaufsbeteiligung für ihn${sel('cso',[0,2,4,6,8,10].map(x=>[x,x?x+' % einer späteren Ablöse':'keine']),0)}</label>
- <label>Ausstiegsklausel${sel('crc',[[0,'keine'],...[1.5,2,3,5].map(x=>[x,`${fm(Math.round(v*x/1e5)*1e5||1e5)} (${String(x).replace('.',',')}× Marktwert)`])],0)}</label>
+ <label>Jährliche Gehaltserhöhung (%)<input id=cri type=text inputmode=decimal autocomplete=off value=0></label>
+ <label>Auflaufprämie pro Spiel (Hundert €)<input id=cap type=text inputmode=decimal autocomplete=off value=0></label>
+ <label>Meisterprämie (Tsd. €)<input id=cmp type=text inputmode=decimal autocomplete=off value=0></label>
+ <label>Weiterverkaufsbeteiligung für ihn (% einer späteren Ablöse)<input id=cso type=text inputmode=decimal autocomplete=off value=0></label>
+ <label>Ausstiegsklausel (Mio. €, 0 = keine)<input id=crc type=text inputmode=decimal autocomplete=off value=0></label>
  <label>Vereinsoption (+1 Jahr)${sel('cop',[[0,'nein'],[1,'ja – du kannst um 1 Jahr verlängern']],0)}</label>
  <label class=chk><input type=checkbox id=cfa> Freigabe bei Abstieg</label>
  <button class="btn s" data-act=csug data-id=${pid}>Vorschlag</button>
@@ -759,7 +760,7 @@ function conSign(pid){const p=S.P[pid],n=negOf(pid),c=S.C[S.uc],say=t=>{document
  let ok=!X.bad.length&&X.v>=n.t,grudge=false;
  if(!ok&&o.lw&&!X.bad.length&&X.v>=n.t-0.05&&R()<0.6){ok=true;grudge=true}
  if(ok){if(ddFail()){n.dead=1;ddLog(hh(S.dd.h),`❌ Der Transfer von ${p.n} ist geplatzt – Papiere zu spät!`);save();say(`<b class=t-r>Geplatzt!</b> Die Unterlagen kamen zu spät bei der Liga an.`);return}
-  c.bal-=o.hg;S.fin.buys+=o.hg;signP(p,fee,o.y,{w:o.w,so:o.so,rc:o.rc?Math.round(val(p)*o.rc/1e5)*1e5||1e5:0,op:o.op,rl:o.rl,hg:o.hg,fu:o.fu,ri:o.ri,ap:o.ap,mp:o.mp,fa:o.fa});if(grudge)p.mor=cl(p.mor-10,0,100);S.inbox.forEach(m=>{if((m.kind==='cneg'||m.kind==='ccnt')&&!m.st&&m.data.pid===pid)m.st='Erledigt – er hat unterschrieben.'});
+  c.bal-=o.hg;S.fin.buys+=o.hg;signP(p,fee,o.y,{w:o.w,so:o.so,rc:o.rc?(o.rcE||Math.round(val(p)*o.rc/1e5)*1e5||1e5):0,op:o.op,rl:o.rl,hg:o.hg,fu:o.fu,ri:o.ri,ap:o.ap,mp:o.mp,fa:o.fa});if(grudge)p.mor=cl(p.mor-10,0,100);S.inbox.forEach(m=>{if((m.kind==='cneg'||m.kind==='ccnt')&&!m.st&&m.data.pid===pid)m.st='Erledigt – er hat unterschrieben.'});
   save();render();openSheet(`<h2>Unterschrieben!</h2><p class=okt>${esc(p.n)} gehört jetzt zu deinem Kader.${grudge?' Er hat gezögert, aber am Ende doch unterschrieben.':''}</p><p>${esc(conTxt(p))}</p><div class=acts><button class=btn data-act=close>Schließen</button></div>`);return}
  if(o.lw)return end(`<b class=t-r>${esc(p.n)} lehnt dein letztes Angebot ab. Die Verhandlungen sind beendet.</b>`);
  n.ct++;n.t+=0.015;
@@ -1138,7 +1139,7 @@ function sheetPlayer(id){const p=S.P[id];if(!p)return;const mine=p.club===S.uc,p
  if(!mine){scInit();const k=kn(p);h+=`<h3>Scouting</h3><p class=mu>${k>=100?'Komplett gescoutet.':`Bekannt zu ${k} %. Stärke und Potenzial sind nur geschätzt.${S.sl.includes(id)?(l=>l>0?` Scoutbericht in ca. ${l} ${l===1?'Tag':'Tagen'}.`:' Wartet auf einen freien Scout.')(scLeft(p)):''}`}</p><button class="btn s" style="width:100%" data-act=slt data-id=${id}>${S.sl.includes(id)?'Von Beobachtungsliste nehmen':'Auf Beobachtungsliste setzen'}</button>`}
  if(mine&&p.ln!=null)h+=`<p class=t-w>Leihspieler von ${esc(S.C[p.ln].n)} bis Saisonende.</p>`;else if(!mine&&p.ln!=null)h+=`<p class=mu>Ausgeliehen von ${esc(cn(p.ln))} – kein Transfer möglich.</p>`;else if(mine&&winOpen())h+=`<div class=acts><button class="btn s" data-act=lout data-id=${id}>Bis Saisonende verleihen</button></div><p id=lres class=res></p>`;
  if(p.ln!=null){}else if(mine){}else if(winOpen()){const free=p.club===-1;const ng=S.neg[id]||{},pb=(S.pb||[]).find(b=>b.pid===id),wc=willChance(p),it=wc<=0?'<b class=t-r>keins</b>':wc<0.3?'<b class=t-r>gering – er verlangt viel mehr Gehalt</b>':wc<0.6?'<b class=t-w>mittel</b>':'<b class=okt>hoch</b>';
- h+=`<h3>${free?'Vertrag anbieten':'Transfer'}</h3><p class=mu>Interesse des Spielers: ${it} · Gehaltsforderung ca. ${fm(conBase(p).D)} pro Jahr${free?' · vereinslos, keine Ablöse':''}</p>${ng.dead?`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`:free||ng.ag?`${ng.ag?`<p class=okt>Ablöse mit ${esc(cn(p.club))} vereinbart: ${fm(ng.ag.fee)}.</p>`:''}<button class=btn style="width:100%" data-act=conx data-id=${id}>Vertragsgespräch führen</button>`:pb?`<p class=t-w>Dein Angebot über ${fm(pb.fee)} liegt bei ${esc(cn(p.club))}. Die Antwort kommt ${pb.dh!=null?'in der nächsten Stunde':'in 1–2 Tagen'}.</p>`:`<p class=mu>Erst einigst du dich mit dem Verein über die Ablöse. Der Verein antwortet nach ein paar Tagen. Danach verhandelst du mit dem Spieler über den Vertrag.</p><div class=frm><label>Ablöse in Mio. €<input id=fee type=number inputmode=decimal min=0 step=0.1 value="${(val(p)/1e6).toFixed(1)}"></label><button class=btn data-act=bid data-id=${id}>Angebot abschicken</button></div>`}<p id=res class=res></p>${free?'':`<h3>Ausleihen</h3><p class=mu>Bis Saisonende, Leihgebühr ca. ${fm(Math.round(val(p)*0.06/5e4)*5e4)}, du zahlst das Gehalt.</p><button class="btn s" style="width:100%" data-act=lin data-id=${id}>Leihe anfragen</button><p id=lres class=res></p>`}`}
+ h+=`<h3>${free?'Vertrag anbieten':'Transfer'}</h3><p class=mu>Interesse des Spielers: ${it} · Gehaltsforderung ca. ${fm(conBase(p).D)} pro Jahr${free?' · vereinslos, keine Ablöse':''}</p>${ng.dead?`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`:free||ng.ag?`${ng.ag?`<p class=okt>Ablöse mit ${esc(cn(p.club))} vereinbart: ${fm(ng.ag.fee)}.</p>`:''}<button class=btn style="width:100%" data-act=conx data-id=${id}>Vertragsgespräch führen</button>`:pb?`<p class=t-w>Dein Angebot über ${fm(pb.fee)} liegt bei ${esc(cn(p.club))}. Die Antwort kommt ${pb.dh!=null?'in der nächsten Stunde':'in 1–2 Tagen'}.</p>`:`<p class=mu>Erst einigst du dich mit dem Verein über die Ablöse. Der Verein antwortet nach ein paar Tagen. Danach verhandelst du mit dem Spieler über den Vertrag.</p><div class=frm><label>Ablöse in Mio. €<input id=fee type=text inputmode=decimal autocomplete=off value="${(val(p)/1e6).toFixed(2).replace(/\.?0+$/,'').replace('.',',')}"></label><button class=btn data-act=bid data-id=${id}>Angebot abschicken</button></div>`}<p id=res class=res></p>${free?'':`<h3>Ausleihen</h3><p class=mu>Bis Saisonende, Leihgebühr ca. ${fm(Math.round(val(p)*0.06/5e4)*5e4)}, du zahlst das Gehalt.</p><button class="btn s" style="width:100%" data-act=lin data-id=${id}>Leihe anfragen</button><p id=lres class=res></p>`}`}
  else h+=`<p class=mu>Transfers sind nur in den Transferfenstern möglich: im Sommer bis 1. September und im Winter im Januar.</p>`;
  h+=`<div class=acts><button class="btn s" data-act=ped data-id=${id}>Spieler bearbeiten (Editor)</button></div>`;openSheet(h);bidCost()}
 function coHints(c,T,r){const h=[],tc=tacOf(c),sq=squad(S.uc),of=onField(T),q=sp=>{const x=of.filter(o=>o.sp===sp).map(o=>eff(S.P[o.id],sp));return x.length?x.reduce((a,b)=>a+b,0)/x.length:0},avg=of.reduce((s,o)=>s+eff(S.P[o.id],o.sp),0)/Math.max(1,of.length);
@@ -1338,7 +1339,7 @@ function willGap(p){const c=S.C[S.uc],mr=S.mr??cl(c.rep-30,20,60),me=c.rep+(mr-5
  ipInit();let g=sameCo?fc.rep-me:(fc.ip+2)-(c.ip+(mr-50)/10);{const lf=lngFit(p,S.uc);if(!sameCo)g+=lf===2?-2:lf===1?1:4}g+=fringe?-4:fc.line&&fc.line.includes(p.id)?3:0;if(q>4)g+=q-4;return g}
 const willChance=p=>{const g=willGap(p);return g<=0?1:g>=8?0:(8-g)/8*0.75};
 const realOK=p=>willChance(p)>=0.3;
-function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=U.mlg,N=x=>x===''||x==null?null:+x,amin=N(F.amin),amax=N(F.amax),smin=N(F.smin),smax=N(F.smax),tal=N(F.tal),vmin=N(F.vmin),vmax=N(F.vmax),gmax=N(F.gmax),co=F.co===''?null:+F.co;
+function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=U.mlg,N=x=>x===''||x==null?null:pNum(x),amin=N(F.amin),amax=N(F.amax),smin=N(F.smin),smax=N(F.smax),tal=N(F.tal),vmin=N(F.vmin),vmax=N(F.vmax),gmax=N(F.gmax),co=F.co===''?null:+F.co;
  let all=Object.values(S.P).filter(p=>{if(p.club===S.uc||p.club<-1)return false;
   if(U.mpos&&p.pos!==U.mpos&&!altOf(p).includes(U.mpos))return false;
   if(lg!==''&&!(lg==='fa'?p.club===-1:p.club>=0&&S.C[p.club].lg===+lg))return false;
@@ -1358,7 +1359,7 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
  all.sort({ovr:(a,b)=>ovM(b)-ovM(a),val:(a,b)=>val(a)-val(b),age:(a,b)=>a.age-b.age,pot:(a,b)=>(potKnown(b)?b.pot:ovM(b))-(potKnown(a)?a.pot:ovM(a)),wage:(a,b)=>a.wage-b.wage}[U.msort]);const n=all.length;all=all.slice(0,60);
  const mine=squad(S.uc).filter(p=>p.lst),sel=(k,opts)=>`<select data-ch=${k} aria-label="${k}">${opts.map(([v,l])=>`<option value="${v}"${U[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
  const fs=(k,opts)=>`<select data-ch=mf data-k=${k}>${opts.map(([v,l])=>`<option value="${v}"${String(F[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select>`,
-  fn=(k,ph,mn,mx,st=1)=>`<input type=number inputmode=decimal data-ch=mf data-k=${k} min=${mn} max=${mx} step=${st} placeholder="${ph}" value="${esc(F[k])}">`,
+  fn=(k,ph,mn,mx,st=1)=>`<input type=text inputmode=decimal autocomplete=off data-ch=mf data-k=${k} placeholder="${ph}" value="${esc(F[k])}">`,
   fc=(k,l)=>`<label class=fck><input type=checkbox data-ch=mf data-k=${k}${F[k]?' checked':''}><span>${l}</span></label>`;
  const act=Object.keys(MFD).filter(k=>F[k]!==MFD[k]).length+(U.mpos?1:0)+(lg!==''?1:0)+(q?1:0);
  const coIdx=COO;
@@ -1368,7 +1369,7 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
    <label>Nationalität${fs('na',[['','Alle'],...naList().map(x=>[x,x])])}</label>
    <label>Alter<span class=mm>${fn('amin','von',15,45)}${fn('amax','bis',15,45)}</span></label>
    <label>Stärke<span class=mm>${fn('smin','von',30,99)}${fn('smax','bis',30,99)}</span></label>
-   <label>Talent (mind.)${fs('tal',[['','Egal'],['2','★★ und mehr'],['3','★★★ und mehr'],['4','★★★★ und mehr'],['5','★★★★★']])}</label>
+   <label>Talent (mind.)<span class=rst>${[1,2,3,4,5].map(k=>`<button type=button class="${F.tal!==''&&F.tal!=null&&k<=+F.tal?'on':''}" data-act=mtal data-v=${k} aria-label="${k} Sterne">★</button>`).join('')}</span></label>
    <label>Position${sel('mpos',[['','Alle'],...POS.map(p=>[p,p+' · '+PN[p]])])}</label></div>
   <h3>Finanzen</h3><div class=mfg>
    <label>Marktwert (Mio. €)<span class=mm>${fn('vmin','von',0,300,0.1)}${fn('vmax','bis',0,300,0.1)}</span></label>
@@ -1420,7 +1421,7 @@ function facRow(k){const f=S.fac,c=S.C[S.uc],q=building(k),cost=f[k]<FACMAX[k]?f
  return `<div class=fac><div class=fh2><b>${FACN[k][0]}</b>${lvd(f[k],FACMAX[k])}</div><p class=mu>${FACN[k][1]}</p>${q?`<p class=t-w>Im Bau · fertig in ca. ${wl(q.d)} ${wl(q.d)>1?'Wochen':'Woche'}</p>`:f[k]>=FACMAX[k]?'<p class=t-g>Höchste Stufe erreicht</p>':`<button class="btn s" data-act=build data-k=${k} ${c.bal<cost?'disabled':''}>Auf Stufe ${f[k]+1} ausbauen · ${fm(cost)} · ${facWeeks(k)} Wochen</button>`}</div>`}
 function vStad(){const c=S.C[S.uc],q=building('cap'),sc=seatCost();
  return `<section class=card><h2>${esc(c.stad)}</h2><div class=grid>${[['Plätze',c.cap.toLocaleString('de-DE')],['Zuletzt',S.att?S.att.toLocaleString('de-DE'):'–'],['Auslastung',S.att?Math.round(S.att/effCap()*100)+' %':'–'],['VIP-Logen','Stufe '+S.fac.vip]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
- <label class=fl>Ticketpreis: <b id=pl>${S.price} €</b><input type=range id=price min=10 max=120 step=1 value="${S.price}" data-ch=price data-in=price></label><p class=mu>Teure Tickets bringen mehr pro Zuschauer, aber weniger Fans kommen. Gegen große Gegner und im Europapokal kommen mehr.</p>
+ <label class=fl>Ticketpreis (€)<input type=text inputmode=decimal autocomplete=off id=price value="${S.price}" data-ch=price></label><p class=mu>Teure Tickets bringen mehr pro Zuschauer, aber weniger Fans kommen. Gegen große Gegner und im Europapokal kommen mehr.</p>
  <h3>Ausbau</h3>${q?`<p class=t-w>Ausbau um ${q.add.toLocaleString('de-DE')} Plätze läuft · fertig in ca. ${wl(q.d)} Wochen. Bis dahin fehlen 10 % der Plätze.</p>`:c.cap>=100000?'<p class=t-g>Maximale Größe erreicht</p>':`<div class=tkg>${STX.filter(s=>c.cap+s[0]<=100000).map(([n,w])=>{const cost=Math.round(n*sc/1e5)*1e5;return `<button class="btn s" data-act=build data-k=cap data-v=${n} ${c.bal<cost?'disabled':''}>+${n.toLocaleString('de-DE')} Plätze<br><small>${fm(cost)} · ${w} Wochen</small></button>`}).join('')}</div>`}
  ${facRow('vip')}<p class=mu>VIP-Logen bringen pro Heimspiel etwa ${fm(vipGame())}.</p></section>
  <section class=card><h2>Fanartikel</h2><p>Einnahmen pro Saison: <b>ca. ${fm(merchYear())}</b></p><p class=mu>Hängt von der Größe des Vereins, der Zahl der Fanshops, den Preisen und der Fan-Stimmung ab.</p>
@@ -1479,7 +1480,7 @@ function renderSetup(){const d=DB[U.pend],co=d.co,O=U.off,on=COO.filter(i=>!O.in
  <button class=btn style="width:100%;margin-top:16px" data-act=stgo>Karriere starten</button></section>`;if(U.stTop){scrollTo(0,0);U.stTop=0}}
 function ownInvest(v){const c=S.C[S.uc];v=+v;if(v>0){v=Math.min(v,S.pv);if(v<=0)return;S.pv-=v;c.bal+=v;msg('Geld investiert',`Du hast ${fm(v)} aus deinem Privatvermögen in den Verein gesteckt.`,'news')}else{v=Math.min(-v,c.bal);if(v<=0)return;c.bal-=v;S.pv+=v;msg('Gewinn entnommen',`Du hast ${fm(v)} aus der Vereinskasse entnommen.`,'news');fanAdd(-2)}}
 function vOwn(){if(!S.own)return '';const c=S.C[S.uc];return `<section class=card><h2>Besitzer</h2><p>Privatvermögen <b class=big style="font-size:26px;display:block">${fm(S.pv)}</b></p><p class=mu>Investiere in den Verein oder entnimm Geld aus der Vereinskasse. Entnahmen mögen die Fans nicht.</p>
- <h3>Investieren</h3><div class=tkg>${[1e6,5e6,25e6,1e8].map(v=>`<button class="btn s" data-act=inv data-v=${v} ${S.pv<v?'disabled':''}>${fm(v)}</button>`).join('')}</div><h3>Entnehmen</h3><div class=tkg>${[1e6,5e6,25e6].map(v=>`<button class="btn s" data-act=inv data-v=${-v} ${c.bal<v?'disabled':''}>${fm(v)}</button>`).join('')}</div></section>`}
+ <label class=fl>Betrag (Tsd. €)<input id=inva type=text inputmode=decimal autocomplete=off placeholder="z. B. 750"></label><div class=tkg><button class="btn s" data-act=inv data-v=1>Investieren</button><button class="btn s" data-act=inv data-v=-1>Entnehmen</button></div><p id=invres class=res></p></section>`}
 function vLeagueSet(){const co=lgOf(S.uc).co,O=S.off||[];return `<section class=card><h2>Ligen live oder berechnet</h2><p class=mu>Live-Ligen werden Spieltag für Spieltag gespielt, die anderen am Saisonende berechnet. Änderungen gelten sofort: Spieltage, die noch fehlen, werden am Saisonende nachberechnet.</p>
  <div class=lgl>${COO.map(i=>{const me=i===co,lv=!O.includes(i);return `<button class="lgt${lv?' on':''}" data-act=igl data-v=${i} ${me?'disabled':''}><span>${esc(CO[i].n)}</span><small>${me?'dein Land':lv?'live':'berechnet'}</small></button>`}).join('')}</div></section>`}
 
@@ -1527,9 +1528,9 @@ function importFile(f){f.text().then(async t=>{if(t.startsWith('gz:'))t=await un
 document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.noClick=0;return}const b=e.target.closest('[data-act]');if(!b){if(e.target.id==='back')closeSheet();return}if(b.disabled)return;const a=b.dataset.act,id=+b.dataset.id,v=b.dataset.v;
  switch(a){
  case 'tab':U.tab=b.dataset.tab;U.ng=0;render();scrollTo(0,0);break;
- case 'pick':U.mgr=(($('#mgr')||{}).value||'').trim();U.pend=+b.dataset.i;Object.assign(U,STD);U.off=stOffDef(DB[U.pend].co);U.stTop=1;render();break;case 'stback':U.pend=null;render();break;case 'stset':U[b.dataset.k]=v;render();break;case 'stl':{const i=+v,O=U.off;U.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);render();break}case 'stp':{const co=DB[U.pend].co;U.off=v==='all'?[]:v==='top'?stOffDef(co):CO.map((c,i)=>i).filter(i=>i!==co);render();break}case 'stgo':{const ci=U.pend;U.pend=null;newGame(U.mgr||'Trainer',ci,{own:U.mode==='own',pv:Math.max(0,parseFloat(String(($('#pvin')||{}).value??U.pv).replace(',','.'))||0)*1e6,dif:U.dif,off:U.off.slice()});break}case 'inv':ownInvest(v);save();render();break;case 'igl':{const i=+v,O=S.off||[];S.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);save();render();break}
+ case 'pick':U.mgr=(($('#mgr')||{}).value||'').trim();U.pend=+b.dataset.i;Object.assign(U,STD);U.off=stOffDef(DB[U.pend].co);U.stTop=1;render();break;case 'stback':U.pend=null;render();break;case 'stset':U[b.dataset.k]=v;render();break;case 'stl':{const i=+v,O=U.off;U.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);render();break}case 'stp':{const co=DB[U.pend].co;U.off=v==='all'?[]:v==='top'?stOffDef(co):CO.map((c,i)=>i).filter(i=>i!==co);render();break}case 'stgo':{const ci=U.pend;U.pend=null;newGame(U.mgr||'Trainer',ci,{own:U.mode==='own',pv:Math.max(0,parseFloat(String(($('#pvin')||{}).value??U.pv).replace(',','.'))||0)*1e6,dif:U.dif,off:U.off.slice()});break}case 'inv':{const a=pNum(($('#inva')||{}).value)*1e3,c=S.C[S.uc];if(!(a>0)){$('#invres').textContent='Bitte gib einen Betrag ein.';break}if(+v>0&&a>S.pv){$('#invres').textContent='So viel Privatvermögen hast du nicht.';break}if(+v<0&&a>c.bal){$('#invres').textContent='So viel ist nicht in der Vereinskasse.';break}ownInvest(+v>0?a:-a);save();render();break}case 'igl':{const i=+v,O=S.off||[];S.off=O.includes(i)?O.filter(x=>x!==i):O.concat(i);save();render();break}
  case 'cont':S=U.saved||null;IDX=null;migrate();if(S)U.lsel=String(S.C[S.uc].lg);render();break;
- case 'krt':{if(!U.krc){U.krc=1;const a=$('#kra').value,y=$('#kry').value;render();$('#kra').value=a;$('#kry').value=y;break}U.krc=0;krTake($('#kra').value,+$('#kry').value);save();render();break}
+ case 'krt':{const a=$('#kra').value,y=$('#kry').value,amt=pNum(a)*1e3;if(U.krc&&a!==U.kra)U.krc=0;U.kra=a;if(!(amt>0)||amt>krMax()){$('#krres').textContent=!(amt>0)?'Bitte gib einen Betrag ein.':`So viel gibt dir die Bank nicht – höchstens ${fm(krMax())}.`;U.krc=0;break}if(!U.krc){U.krc=1;render();$('#kry').value=y;break}U.krc=0;U.kra='';krTake(amt,+y);save();render();break}
  case 'kday':sheetDay(+v);break;case 'ceadd':cePlan(b.dataset.k,+v);save();closeSheet();render();break;case 'cedel':ceDel(+v);save();closeSheet();render();break;case 'km':U.km=(U.km||0)+(+v);render();break;
  case 'rep':{const x=(U.fxr||[])[+v];if(x)sheetRep(x);break}
  case 'mii':moveII(id);save();render();break;
@@ -1566,7 +1567,7 @@ document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.
  case 'slot':sheetSlot(+b.dataset.i);break;
  case 'asg':{const L=S.C[S.uc].line,i=+b.dataset.i,j=L.indexOf(id);if(j>=0)L[j]=L[i]??null;L[i]=id;closeSheet();save();render();break}
  case 'auto':autoPick(S.uc);save();render();break;
- case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'kv2':U.kt=v;if(v==='auf'){U.kv='auf'}render();break;case 'kvt':U.kv='tak';U.kt=v;render();scrollTo(0,0);break;case 'kvw':U.kvw=v;render();break;
+ case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'mtal':{const F=U.mf||(U.mf={...MFD});F.tal=String(F.tal)===String(v)?'':String(v);render();break}case 'kv2':U.kt=v;if(v==='auf'){U.kv='auf'}render();break;case 'kvt':U.kv='tak';U.kt=v;render();scrollTo(0,0);break;case 'kvw':U.kvw=v;render();break;
  case 'ment':S.C[S.uc].ment=+v;save();render();break;
  case 'press':S.C[S.uc].press=+v;save();render();break;
  case 'lg':U.lg=v;render();break;
@@ -1601,12 +1602,12 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.ch;if(['cy',
  else if(k==='edc'){U.edc=t.value;render()}
  else if(k==='imp'&&t.files[0])importFile(t.files[0]);
  else if(k==='cimg'&&t.files[0]){const ci=+t.dataset.id,u=URL.createObjectURL(t.files[0]),im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=cv.height=72;const x=cv.getContext('2d'),r=Math.min(72/im.width,72/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(72-w)/2,(72-h)/2,w,h);S.C[ci].img=cv.toDataURL('image/png');URL.revokeObjectURL(u);save();render()};im.onerror=()=>URL.revokeObjectURL(u);im.src=u}
- else if(k==='price'){S.price=+t.value;save()}else if(k==='tform'){const c=S.C[S.uc];c.form=t.value;c.pi=[];autoPick(S.uc,1);save();render()}else if(k==='kap'||k==='pk'){S.C[S.uc][k]=t.value?+t.value:null;save();render()}else if(k==='screg'){S.sco[+t.dataset.i].reg=t.value;save()}
+ else if(k==='price'){const v=Math.round(pNum(t.value));if(v>0){S.price=v;save()}t.value=S.price}else if(k==='tform'){const c=S.C[S.uc];c.form=t.value;c.pi=[];autoPick(S.uc,1);save();render()}else if(k==='kap'||k==='pk'){S.C[S.uc][k]=t.value?+t.value:null;save();render()}else if(k==='screg'){S.sco[+t.dataset.i].reg=t.value;save()}
  else if(LIVE&&k==='lment'){const M=LIVE.M;M.t[M.t[0].ci===S.uc?0:1].ment=+t.value}else if(LIVE&&k==='ltac'){const M=LIVE.M,T=M.t[M.t[0].ci===S.uc?0:1];T.tac=Object.assign({},T.tac||TACD);T.tac[t.dataset.k]=+t.value}
  else if(LIVE&&k==='lpress'){const M=LIVE.M;M.t[M.t[0].ci===S.uc?0:1].press=+t.value}
  else if(LIVE&&k==='lauto'){LIVE.M.auto=t.checked?1:0}});
 function bidCost(){const el=document.getElementById('bidc');if(!el)return;const fe=document.getElementById('fee'),fee=fe?(parseFloat((fe.value||'0').replace(',','.'))||0)*1e6:0,y=+((document.getElementById('yrs')||{}).value||1),w=+el.dataset.w;el.innerHTML=`Gesamtkosten: <b>${fm(fee+w*y)}</b><small>${fee?fm(fee)+' Ablöse + ':''}${fm(w)} Gehalt × ${y} ${y>1?'Jahre':'Jahr'}</small>`}
-document.addEventListener('input',e=>{if(e.target.id==='fee')bidCost();if(['cw','chg','cap','cmp'].includes(e.target.id))conLive();if(e.target.dataset.in==='price')$('#pl').textContent=e.target.value+' €'});
+document.addEventListener('input',e=>{if(e.target.id==='fee')bidCost();if(['cw','chg','cap','cmp','cso','crc','cri'].includes(e.target.id))conLive()});
 
 function migrate(){if(!S)return;ipInit();
  if(S.L.length<LGS.length){const nb=DB.length-DB.filter(d=>lgOfD(d)>=S.L.length).length;if(S.C.length===nb){for(let li=S.L.length;li<LGS.length;li++){const l=LGS[li];S.L.push({n:l.n,co:l.co,tier:l.tier,clubs:[],fx:[],ev:[]});DB.forEach(d=>{if(lgOfD(d)===li){S.C.push(newClub(d,li));const ci=S.C.length-1;S.L[li].clubs.push(ci);S.C[ci].t=tbl0();genSquad(ci);quickPick(ci)}});mkLeagueFix(S.L[li])}}}

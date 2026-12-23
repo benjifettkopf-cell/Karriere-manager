@@ -105,6 +105,7 @@ const FOREIGN=['ISR','GEO','ALB','BIH','UKR','ROU','SRB','HUN','IRL','FIN','POL'
 function genName(na){let k=NATP[na];if(na==='BEL')k=R()<.5?'NED':'FRA';if(na==='SUI')k=R()<.65?'GER':'FRA';const P=NP[k||'ENG'];return pick(P[0])+' '+pick(P[1])}
 
 const POS=['TW','IV','AV','DM','ZM','OM','FL','ST'];
+const KMAX=60;
 const PN={TW:'Torwart',IV:'Innenverteidiger',AV:'Außenverteidiger',DM:'Defensives Mittelfeld',ZM:'Zentrales Mittelfeld',OM:'Offensives Mittelfeld',FL:'Flügelspieler',ST:'Stürmer'};
 // Genaue Positionen (wie im FIFA Manager)
 const DPS=['TW','LV','IV','RV','DM','LM','ZM','RM','OM','LA','RA','HS','ST'];
@@ -222,13 +223,13 @@ function ddHour(){if(!ddActive())return;const D=S.dd;D.h++;const t=hh(D.h),n0=D.
   if(cand.length){const p=pick(cand),bs=[];for(let i=0;i<S.C.length;i++)if(i!==S.uc&&S.C[i].par==null&&Math.abs(base(S.C[i].rep)-p.ovr)<=5&&S.C[i].bal>val(p)*1.4)bs.push(i);
    const hc=lgOf(S.uc).co,bh=bs.filter(i=>lgOf(i).co===hc);
    if(bs.length){const bi=pick(bh.length&&R()<0.6?bh:bs),fee=rFee(val(p)*(1.25+R()*0.45));msg(`Last-Minute-Angebot für ${p.n}`,`${S.C[bi].n} (${lgOf(bi).n}) braucht dringend Ersatz und bietet ${fm(fee)} für ${p.n} (Marktwert ${fm(val(p))}). Das Angebot gilt nur bis ${hh(Math.min(18,D.h+2))} Uhr.`,'offer',{pid:p.id,bi,fee,dh:D.h+2});ddLog(t,`📩 ${S.C[bi].n} bietet ${fm(fee)} für deinen Spieler ${p.n}!`)}}}
- if(D.h<18&&R()<0.3&&squad(S.uc).length<30){const cs=Object.values(S.P).filter(p=>p.club>=0&&p.club!==S.uc&&p.ln==null&&S.C[p.club].par==null&&p.ovr>=bb-1&&p.ovr<=bb+4&&p.age<=31&&squad(p.club).length>=20&&willChance(p)>=0.3);
+ if(D.h<18&&R()<0.3&&squad(S.uc).length<KMAX){const cs=Object.values(S.P).filter(p=>p.club>=0&&p.club!==S.uc&&p.ln==null&&S.C[p.club].par==null&&p.ovr>=bb-1&&p.ovr<=bb+4&&p.age<=31&&squad(p.club).length>=20&&willChance(p)>=0.3);
   if(cs.length){const p=pick(cs),fee=rFee(val(p)*(0.6+R()*0.25));if(fee<=canSpend()){msg(`Schnäppchen: ${p.n}`,`${cn(p.club)} will ${p.n} (${DPN[dpOf(p)]}, ${p.age} J., Stärke ${ovS(p)}) heute noch loswerden und würde ihn dir für ${fm(fee)} geben (Marktwert ${fm(val(p))}). Gehalt ca. ${fm(demand(p))} pro Jahr. Das Angebot gilt bis ${hh(Math.min(18,D.h+2))} Uhr.`,'buyoff',{pid:p.id,fee,dh:D.h+2,from:p.club});ddLog(t,`💡 ${cn(p.club)} bietet dir ${p.n} für ${fm(fee)} an.`)}}}
  if(D.h>=18)ddClose();save()}
 function ddClose(){const D=S.dd;D.h=18;ddLog('18:00','🔒 Transferschluss! Das Fenster ist zu.');S.neg={};S.pb=[];S.inbox.forEach(x=>{if((x.kind==='offer'||x.kind==='job'||x.kind==='buyoff'||x.kind==='cneg'||x.kind==='ccnt')&&!x.st)x.st='Abgelaufen – das Transferfenster ist geschlossen.'});
  msg('Transferfenster geschlossen',`Der Deadline Day ist vorbei. Heute gab es ${D.n} Transfers.${D.mine.length?' Bei dir: '+D.mine.join(', ')+'.':' Du hast heute keinen Transfer gemacht.'}`)}
 function ddBuy(m){const p=S.P[m.data.pid],c=S.C[S.uc];if(!p||!winOpen()||p.club!==m.data.from){m.st='Das Angebot ist nicht mehr gültig.';return}
- if(squad(S.uc).length>=30){m.st='Dein Kader ist voll (maximal 30 Spieler).';return}if(m.data.fee>canSpend()){m.st='Dafür reicht dein Geld nicht.';return}
+ if(squad(S.uc).length>=KMAX){m.st='Dein Kader ist voll (maximal 60 Spieler).';return}if(m.data.fee>canSpend()){m.st='Dafür reicht dein Geld nicht.';return}
  if(ddFail()){m.st='Geplatzt – die Unterlagen kamen zu spät bei der Liga an.';ddLog(hh(S.dd.h),`❌ Der Transfer von ${p.n} ist geplatzt – Papiere zu spät!`);return}
  signP(p,m.data.fee,ri(2,4));m.st=`Angenommen – ${p.n} gehört jetzt zu deinem Kader.`}
 function ddCard(){const D=S.dd;if(!D||D.e!==S.ev||D.s!==S.season)return'';const on=D.h<18,pct=Math.round((D.h-9)/9*100);
@@ -377,7 +378,7 @@ function ensureII(){if(uc2()!=null)return;const c=S.C[S.uc],L=S.L[c.lg],co=L.co,
  msg('Zweite Mannschaft',`${c.n} hat jetzt eine zweite Mannschaft in der ${S.L[li].n}. ${S.L[li].fx.length&&S.ev>0?'Sie steigt ab der nächsten Saison in den Spielbetrieb ein. ':''}Unter Kader → 2. Mannschaft kannst du Spieler zwischen den Teams verschieben.`,'news')}
 function moveII(id){const p=S.P[id],u2=uc2();if(!p||u2==null)return;const c=S.C[S.uc];
  if(p.club===S.uc){if(squad(u2).length>=30)return;const j=c.line.indexOf(id);if(j>=0)c.line[j]=null;setClub(p,u2);fillLine(S.uc);quickPick(u2)}
- else if(p.club===u2){if(squad(S.uc).length>=30)return;setClub(p,S.uc);quickPick(u2)}}
+ else if(p.club===u2){if(squad(S.uc).length>=KMAX)return;setClub(p,S.uc);quickPick(u2)}}
 function vII(){const u2=uc2();if(u2==null){const L=lgOf(S.uc);return `<section class=card><h2>2. Mannschaft</h2><p class=mu>Für ${esc(S.C[S.uc].n)} gibt es keine passende Liga für eine zweite Mannschaft – sie muss mindestens eine Liga unter der ersten spielen. Weitere untere Ligen kommen später dazu.</p></section>`}
  const c2=S.C[u2],L2=S.L[c2.lg],sq=squad(u2).sort((a,b)=>DPS.indexOf(dpOf(a))-DPS.indexOf(dpOf(b))||b.ovr-a.ovr),sq1=squad(S.uc).sort((a,b)=>a.ovr-b.ovr);
  const row=(p,dir)=>`<div class=iir><button class=prow data-act=pl data-id=${p.id}><span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><span class=pm><b>${esc(p.n)}</b><small>${p.age} J. · Stärke ${p.ovr}${dbS(dayB(p))}${potKnown(p)?' · '+'★'.repeat(potStars(p)):''}${p.st.a?` · ${p.st.a} Sp., ${p.st.g} Tore`:''}</small></span></button><button class="btn s iib" data-act=mii data-id=${p.id} aria-label="${dir==='up'?'In die 1. Mannschaft':'In die 2. Mannschaft'}">${dir==='up'?'▲ 1.':'▼ 2.'}</button></div>`;
@@ -679,7 +680,7 @@ function askOf(p,n){const c=S.C[S.uc],st=S.C[p.club].line.includes(p.id);return 
 function negOf(pid){return S.neg[pid]||(S.neg[pid]={k:0.95+R()*0.1,tries:0})}
 function bid(pid){const p=S.P[pid],c=S.C[S.uc],fe=document.getElementById('fee'),fee=fe?Math.round(parseFloat((fe.value||'0').replace(',','.'))*1e6)||0:0,say=t=>{document.getElementById('res').innerHTML=t};
  if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(p.club===S.uc)return;if(p.ln!=null)return say('Der Spieler ist nur ausgeliehen.');
- if(squad(S.uc).length>=30)return say('Dein Kader ist voll (maximal 30 Spieler).');
+ if(squad(S.uc).length>=KMAX)return say('Dein Kader ist voll (maximal 60 Spieler).');
  const free=p.club===-1,n=negOf(pid);if(free){sheetCon(pid);return}
  if(n.tries>=3)return say(`${esc(cn(p.club))} hat die Verhandlungen abgebrochen.`);if(n.ag)return sheetCon(pid);
  if((S.pb||[]).some(b=>b.pid===pid))return say('Du hast schon ein Angebot abgegeben. Warte auf die Antwort.');
@@ -764,7 +765,7 @@ function sheetCon(pid){const p=S.P[pid];if(!p)return;const n=conInit(p),free=p.c
  openSheet(h);conLive()}
 function conSign(pid){const p=S.P[pid],n=negOf(pid),c=S.C[S.uc],say=t=>{document.getElementById('cres').innerHTML=t};if(!p)return;
  if(!winOpen()){say('Das Transferfenster ist geschlossen.');return}const free=p.club===-1;
- if(!free&&(!n.ag||p.club!==n.ag.from)){say('Mit dem Verein gibt es keine Einigung mehr.');return}if(squad(S.uc).length>=30){say('Dein Kader ist voll (maximal 30 Spieler).');return}
+ if(!free&&(!n.ag||p.club!==n.ag.from)){say('Mit dem Verein gibt es keine Einigung mehr.');return}if(squad(S.uc).length>=KMAX){say('Dein Kader ist voll (maximal 60 Spieler).');return}
  const o=conRead(),fee=free?0:n.ag.fee;if(fee+o.hg>canSpend()){say(`Dafür reicht dein Geld nicht. Ablöse und Handgeld zusammen: ${fm(fee+o.hg)}.`);return}
  if(o.w<1e3){say('Gib ein Gehalt ein.');return}
  const X=conVal(p,o),end=t=>{n.dead=1;S.inbox.forEach(m=>{if((m.kind==='cneg'||m.kind==='ccnt')&&!m.st&&m.data.pid===pid)m.st='Geplatzt – der Spieler hat abgebrochen.'});save();say(t)};
@@ -1208,7 +1209,7 @@ function ytStep(){ytInit();const tr=(S.fac||{tr:3}).tr;S.YT.forEach(y=>{if(y.ovr
 function ytSeason(){ytInit();const gone=S.YT.filter(y=>y.age>=18);S.YT=S.YT.filter(y=>y.age<18);S.YT.forEach(y=>y.age++);const yo=(S.fac||{yo:3}).yo,n=2+(yo>=3)+(yo>=5)+1,nw=[];for(let k=0;k<n;k++){const y=ytNew(ri(15,16));S.YT.push(y);nw.push(y)}
  if(gone.length)msg('U19 verlassen',`Zu alt für die U19 und nicht hochgezogen – diese Spieler verlassen den Verein: ${gone.map(y=>y.n).join(', ')}.`,'news');
  const best=nw.slice().sort((a,b)=>b.pot-a.pot)[0];msg('Neuer Jugendjahrgang',`${nw.length} neue Talente sind in die U19 gekommen: ${nw.map(y=>`${y.n} (${dpOf(y)}, ${y.age} J.)`).join(', ')}.${best.pot>=80?` Dein Jugendtrainer schwärmt besonders von ${best.n}.`:''}`,'news');return nw.length}
-function ytUp(id){const y=S.YT.find(x=>x.id===id),say=t=>{const r=document.getElementById('yres');if(r)r.innerHTML=t};if(!y)return;if(squad(S.uc).length>=30)return say('Dein Profikader ist voll (30 Spieler).');
+function ytUp(id){const y=S.YT.find(x=>x.id===id),say=t=>{const r=document.getElementById('yres');if(r)r.innerHTML=t};if(!y)return;if(squad(S.uc).length>=KMAX)return say('Dein Profikader ist voll (60 Spieler).');
  const p=genP(y.pos,y.ovr,S.uc,y.age,y.na);Object.assign(p,{n:y.n,ovr:y.ovr,pot:y.pot,chr:y.chr,con:3,mor:85,join:S.season});p.wage=Math.max(2e4,Math.round(wageFor(p)*0.5/5e3)*5e3);S.YT=S.YT.filter(x=>x!==y);
  msg('Aus der Jugend hochgezogen',`${p.n} (${dpOf(p)}, ${p.age} J., Stärke ${p.ovr}) gehört jetzt zum Profikader. Vertrag bis ${S.season+3}, ${fm(p.wage)} pro Jahr.`,'news');save();render()}
 function ytRel(id){S.YT=S.YT.filter(x=>x.id!==id);save();render()}
@@ -1310,7 +1311,7 @@ function scFire(i){scInit();const s=S.sco[i];if(!s)return;const k=Math.round(s.w
 const scYear=()=>(S.sco||[]).reduce((s,x)=>s+x.wage,0);
 // Leihen
 function loanIn(pid){const p=S.P[pid],c=S.C[S.uc],say=t=>{const r=document.getElementById('lres');if(r)r.innerHTML=t};
- if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(p.club<0||p.club===S.uc||p.ln!=null)return;if(squad(S.uc).length>=30)return say('Dein Kader ist voll.');
+ if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(p.club<0||p.club===S.uc||p.ln!=null)return;if(squad(S.uc).length>=KMAX)return say('Dein Kader ist voll.');
  const from=p.club,fc=S.C[from],st=fc.line.includes(pid),n=S.neg[pid]||(S.neg[pid]={k:1,tries:0,will:null});if(n.lt)return say(`${esc(fc.n)} hat schon abgelehnt.`);
  const fee=Math.round(val(p)*0.06/5e4)*5e4;if(fee>canSpend())return say('Dafür reicht dein Kontostand nicht.');
  const ok=(!st||p.age<=21&&R()<0.4)&&c.rep>=fc.rep-14&&p.age<=29;if(!ok){n.lt=1;save();return say(`${esc(fc.n)} lehnt ab. ${st?'Er ist Stammspieler und wird gebraucht.':'Der Spieler möchte nicht zu einem so kleinen Verein.'}`)}

@@ -156,7 +156,7 @@ const QPN={clc:'CL-Quali · Meisterweg',cll:'CL-Quali · Ligaweg',elm:'EL-Qualif
 const GP=[[[0,1],[2,3]],[[2,0],[1,3]],[[0,3],[2,1]],[[1,0],[3,2]],[[0,2],[3,1]],[[3,0],[1,2]]];
 const RN={6:'Achtelfinale',7:'Viertelfinale',8:'Halbfinale',9:'Finale'};
 const QE=8,QN=['1. Qualifikationsrunde','2. Qualifikationsrunde','3. Qualifikationsrunde','Play-offs'],QP=[3e5,5e5,8e5,1.5e6];
-const PK=['id','n','na','age','pos','ovr','pot','fit','form','mor','con','club','inj','injn','sus','yc','lst','wage','noext','chr','goal','prom','tk','ss','join','ln','lnt','ll','lp','alt','op','dv','tr','so','rc','opt','rl','fu','ri','ap','mp','fa','dp','ald'];
+const PK=['id','n','na','age','pos','ovr','pot','fit','form','mor','con','club','inj','injn','sus','yc','lst','wage','noext','chr','goal','prom','tk','ss','join','ln','lnt','ll','lp','alt','op','dv','tr','so','rc','opt','rl','fu','ri','ap','mp','fa','dp','ald','lr','sx','tkl','tkm','vtw'];
 let S=null,LIVE=null,IDX=null;const U={tab:'buero',lg:'tab',eg:'lp',qp:'',lgmd:-1,lsel:'',sort:'pos',mpos:'',mmax:'',mq:'',msort:'ovr',mlg:'',open:null,sl:String(LGS.findIndex(l=>l.n==='Bundesliga'))};
 
 // ---------- Helfer ----------
@@ -516,7 +516,7 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   if(t){t.p++;t.gf+=gf;t.ga+=ga;if(rr>0){t.w++;t.pts+=3}else if(!rr){t.d++;t.pts++}else t.l++;t.last=(t.last||[]).concat(rr>0?'S':rr<0?'N':'U').slice(-5)}
   if(f.cp&&!f.ko&&!f.q&&T.ci===S.uc){const E=EUP[f.cp],pz=rr>0?E.w:!rr?E.d:0;if(pz){S.C[S.uc].bal+=pz;S.fin.euro+=pz}}
   const sq=squad(T.ci),cut=sq.map(p=>p.ovr).sort((a,b)=>b-a)[10]||0;
-  sq.forEach(p=>{if(p.id in M.rt){let r=M.rt[p.id]+rr*0.3+(R()-.5)*0.8;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+  sq.forEach(p=>{if(p.id in M.rt){let r=M.rt[p.id]+rr*0.3+(R()-.5)*0.8;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------
@@ -799,7 +799,7 @@ function extend(pid){const p=S.P[pid],y=+document.getElementById('ext').value,sa
  if(p.noext===tag)return say(`${esc(p.n)} will vorerst nicht weiter verhandeln.`);
  if(p.age>=33&&y>2)return say('Mit 33 Jahren oder älter unterschreibt er höchstens 2 Jahre.');
  if(p.mor<35&&R()<0.6){p.noext=tag;save();return say(`${esc(p.n)} ist unzufrieden mit seiner Rolle und lehnt ab.`)}
- p.mor=cl(p.mor+(d>=p.wage*1.3?18:5),0,100);p.con=y;p.wage=d;msg('Vertrag verlängert',`${p.n} hat bis ${S.season+y} verlängert (${fm(d)} pro Jahr).`);save();render();sheetPlayer(pid);document.getElementById('res').innerHTML=`<span class=okt>Unterschrieben – Vertrag bis ${S.season+y}.</span>`}
+ p.mor=cl(p.mor+(d>=p.wage*1.3?18:5),0,100);p.vtw=null;p.con=y;p.wage=d;msg('Vertrag verlängert',`${p.n} hat bis ${S.season+y} verlängert (${fm(d)} pro Jahr).`);save();render();sheetPlayer(pid);document.getElementById('res').innerHTML=`<span class=okt>Unterschrieben – Vertrag bis ${S.season+y}.</span>`}
 function offerAcc(m){const p=S.P[m.data.pid];if(!p||!winOpen()||p.club!==S.uc){m.st='Das Angebot ist nicht mehr gültig.';return}
  if(newSign(p)){m.st='Nicht möglich – neu verpflichtete Spieler können erst im nächsten Transferfenster verkauft werden.';return}
  if(ddFail()){m.st='Geplatzt – die Unterlagen kamen zu spät bei der Liga an. Der Spieler bleibt.';ddLog(hh(S.dd.h),`❌ Verkauf von ${p.n} geplatzt – Papiere zu spät!`);return}
@@ -1098,6 +1098,8 @@ function chemCalc(){const sq=squad(S.uc);if(!sq.length)return{v:60,f:[]};const c
  return{v:Math.round(cl(v,0,100)),f}}
 function dynStep(uf){ensureDyn();const c=S.C[S.uc],sq=squad(S.uc),xi=new Set((c.line||[]).slice(0,11).filter(x=>x!=null)),ranks=sq.map(p=>p.ovr).sort((a,b)=>b-a),cut=ranks[13]||0,pos=c.t.p?posOf(S.uc):0,n=lgOf(S.uc).clubs.length;
  for(const p of sq){const st=xi.has(p.id);let d=0;
+  if(uf)p.sx=(p.sx||[]).concat(st?1:0).slice(-6);
+  if(p.vtw&&S.ev-p.vtw>10){p.vtw=null;if(p.con<=1){p.mor=cl(p.mor-8,0,100);p.tkm=[-8,S.ev];msg('Spieler enttäuscht',`${p.n} hat noch immer kein Vertragsangebot bekommen, obwohl du es ihm in Aussicht gestellt hast. Er ist enttäuscht.`)}}
   if(uf&&p.prom){p.prom.m++;if(st)p.prom.s++}
   if(p.goal==='stamm'){if(uf)d+=st?0.6:(p.ovr>=cut?-0.9:-0.2)}
   else if(p.goal==='entw'){if(uf)d+=st||p.st.a>0?0.5:-0.4}
@@ -1114,13 +1116,98 @@ function dynStep(uf){ensureDyn();const c=S.C[S.uc],sq=squad(S.uc),xi=new Set((c.
  S.chem=chemCalc().v}
 function pickStars(){return;for(const id in S.P){const p=S.P[id];if(p.club<0||p.age>23||p.pot-p.ovr<6)continue;const u=p.club===S.uc;if(R()<(u?0.2:0.012))p.ss=S.season}
  const mine=squad(S.uc).filter(p=>p.ss===S.season);if(mine.length)msg('Shooting Star',`${mine.map(p=>p.n).join(' und ')} ${mine.length>1?'sind':'ist'} diese Saison ${mine.length>1?'Shooting Stars':'ein Shooting Star'}! ${mine.length>1?'Sie':'Er'} wird sich in den nächsten Monaten besonders schnell entwickeln, vor allem mit Spielpraxis.`)}
-function talk(id,v){const p=S.P[id];if(!p||p.club!==S.uc)return;ensureDyn();const r=document.getElementById('tres');const say=t=>{if(r)r.textContent=t};
- if(p.tk!=null&&p.tk>=S.ev-2&&p.tk<=S.ev)return say(`Du hast gerade erst mit ${p.n} gesprochen. Warte ein paar Spieltage.`);p.tk=S.ev;let d=0,t='';
- if(v==='lob'){if(p.form>=0.3||(p.st.a&&p.st.r/p.st.a>=7)){d=p.chr==='diva'?12:p.chr==='team'?9:6;t=`${p.n} freut sich über dein Lob und will weiter so auftreten.`}else{d=1;t=`${p.n} wirkt etwas irritiert – er weiß selbst, dass er gerade nicht gut spielt.`}}
- else if(v==='krit'){if(p.form<0){if(['lead','pro','team'].includes(p.chr)){d=5;p.form=cl(p.form+0.6,-3,3);t=`${p.n} nimmt die Kritik an und will es dir beweisen.`}else if(p.chr==='calm'){d=1;t=`${p.n} nimmt die Kritik gelassen zur Kenntnis.`}else{d=-12;t=`${p.n} reagiert beleidigt. Kritik kommt bei ihm gar nicht gut an.`}}else{d=-8;t=`${p.n} fühlt sich ungerecht behandelt – er hat zuletzt ordentlich gespielt.`}}
- else if(v==='stamm'){if(p.prom)return say(`Du hast ${p.n} bereits einen Stammplatz versprochen.`);p.prom={t:'stamm',until:S.ev+8,s:0,m:0};d=p.goal==='stamm'||p.goal==='entw'?18:10;t=`${p.n} freut sich über das Versprechen. Er erwartet jetzt, in mindestens 60 % der nächsten Spiele von Beginn an zu spielen.`}
- else if(v==='ziel'){d=3;t=`${p.n} erzählt dir von seinem Ziel: ${GOAL[p.goal]}. Er schätzt, dass du dir Zeit für ihn nimmst.`}
- p.mor=cl(p.mor+d,0,100);S.chem=chemCalc().v;save();sheetPlayer(id);const r2=document.getElementById('tres');if(r2)r2.textContent=t+(d?` (Moral ${d>0?'+':''}${d})`:'')}
+// ---------- Spielergespräche (FM-Stil) ----------
+const TKN=x=>x[Math.floor(R()*x.length)];
+function tkCtx(p){const c=S.C[S.uc],sq=squad(S.uc),ranks=sq.map(q=>q.ovr).sort((a,b)=>b-a),cut=ranks[13]||0,sx=p.sx||[],starts=sx.reduce((a,b)=>a+b,0),share=sx.length?starts/sx.length:null,lr=p.lr&&S.ev-p.lr[1]<=3?p.lr[0]:null,exp=p.ovr>=(ranks[10]||0)-1?'stamm':p.ovr>=cut?'rot':'erg',
+ H=hierOf(),fe=rels(p.id).filter(([o,r])=>r<0&&S.P[o]&&S.P[o].club===S.uc).map(([o])=>S.P[o]);
+ return{c,sq,cut,share,starts,n:sx.length,lr,exp,role:H[p.id],fe,inj:!!p.inj,con:p.con}}
+function tkWorry(p){const X=tkCtx(p),w=[];
+ if(X.n>=3){if(X.exp==='stamm'&&X.share<0.5)w.push(['t-r','Unzufrieden mit seiner Einsatzzeit',`Nur ${X.starts} von ${X.n} Spielen von Beginn an – er sieht sich als Stammspieler.`]);else if(X.exp!=='erg'&&X.share<0.25&&(p.goal==='stamm'||p.goal==='entw'))w.push(['t-r','Will mehr spielen',`Sein Ziel: ${GOAL[p.goal]}.`]);else if(X.share>=0.7)w.push(['t-g','Zufrieden mit seiner Rolle',`${X.starts} von ${X.n} Spielen in der Startelf.`])}
+ if(p.form>=1)w.push(['t-g','Ist gut in Form','Er hat zuletzt stark gespielt.']);else if(p.form<=-1)w.push(['t-r','Steckt in einem Formtief','Seine letzten Leistungen waren schwach.']);
+ if(p.goal==='titel'&&X.c.t.p){const ps=posOf(S.uc),nn=lgOf(S.uc).clubs.length;if(ps<=2)w.push(['t-g','Freut sich über den Tabellenplatz','Er will Titel gewinnen – es läuft.']);else if(ps>nn/2)w.push(['t-r','Unzufrieden mit dem Saisonverlauf','Er will Titel gewinnen, nicht gegen den Abstieg spielen.'])}
+ if(p.goal==='geld'&&p.wage<wageFor(p)*0.9)w.push(['t-r','Fühlt sich unterbezahlt',`Er glaubt, ${fm(wageFor(p))} pro Jahr wert zu sein.`]);
+ if(p.goal==='wechsel')w.push([p.lst?'t-g':'t-w',p.lst?'Freut sich, auf der Transferliste zu stehen':'Träumt von einem größeren Verein','']);
+ if(p.con<=1&&p.ln==null)w.push(['t-w','Vertrag läuft aus',`Sein Vertrag endet ${S.season+p.con}. Er wartet auf ein Signal vom Verein.`]);
+ if(p.prom)w.push([p.prom.m&&p.prom.s/p.prom.m<0.6?'t-r':'t-w','Wartet auf versprochene Einsätze',`Bisher ${p.prom.s} von ${p.prom.m} Spielen von Beginn an (mind. 60 % versprochen).`]);
+ X.fe.forEach(o=>w.push(['t-r','Streit mit '+o.n,'Die beiden kommen gerade nicht miteinander klar.']));
+ if(p.tkm&&S.ev-p.tkm[1]<=6)w.push([p.tkm[0]>0?'t-g':'t-r',p.tkm[0]>0?'Positives Gespräch mit dir':'Verärgert über euer letztes Gespräch','']);
+ if(p.inj)w.push(['t-w','Verletzt',`${esc(p.injn||'Verletzung')} – er fällt noch ${p.inj} Spiele aus.`]);
+ return w}
+// Themen: [key,titel,beschreibung,verfügbar(p,X)]
+const TKT=[
+ ['lob','Leistung loben','Für das letzte Spiel oder die Form',(p,X)=>true],
+ ['krit','Leistung kritisieren','Mehr Einsatz einfordern',(p,X)=>true],
+ ['rolle','Über seine Rolle sprechen','Einsatzzeit, Stammplatz, Perspektive',(p,X)=>true],
+ ['mut','Aufmuntern','Bei Formtief, Verletzung oder schlechter Laune',(p,X)=>p.mor<60||p.form<-0.4||X.inj],
+ ['zuk','Über seine Zukunft sprechen','Vertrag, Wechselwunsch',(p,X)=>p.ln==null],
+ ['streit','Den Streit ansprechen','Streit mit einem Mitspieler schlichten',(p,X)=>X.fe.length>0],
+ ['ziel','Nach seinen Zielen fragen','Was ist ihm wichtig?',(p,X)=>true]];
+// Sprüche je Thema: [text, ton]  ton: w=warm, r=ruhig, f=fordernd, h=hart
+function tkLines(p,k,X){const L=X.lr!=null;const m={
+ lob:L?[['Starke Leistung am Wochenende – genau so will ich dich sehen.','r'],['Du warst einer der Besten auf dem Platz. Weiter so!','w'],['Gutes Spiel. Aber ich weiß, dass da noch mehr in dir steckt.','f']]
+      :[['Ich bin sehr zufrieden mit deiner Entwicklung.','r'],['Du bist gerade richtig wichtig für uns!','w'],['Du bist auf einem guten Weg – bleib dran.','f']],
+ krit:L?[['Das war zu wenig am Wochenende. Ich erwarte mehr von dir.','f'],['So eine Leistung akzeptiere ich nicht. Das war schwach.','h'],['Kopf hoch – aber im nächsten Spiel musst du dich steigern.','r']]
+      :[['Deine Leistungen reichen mir im Moment nicht.','f'],['Ich sehe im Training zu wenig Einsatz. Das muss besser werden.','h'],['Ich glaube, du kannst mehr. Zeig es mir.','r']],
+ rolle:[['Du bist für mich ein fester Bestandteil der Startelf.','w'],['Wenn du dich im Training aufdrängst, kommt deine Chance.','r'],['Ich verspreche dir: Du wirst in den nächsten Wochen regelmäßig spielen.','p'],['Ehrlich gesagt sind im Moment andere vor dir.','h']],
+ mut:[['Ich weiß, dass gerade nicht alles läuft. Ich glaube an dich.','w'],['Jeder hat mal eine schwache Phase. Das geht vorbei.','r'],['Lass den Kopf nicht hängen – die Mannschaft braucht dich.','f']],
+ zuk:[['Wir wollen langfristig mit dir arbeiten.','w'],['Wir sprechen bald über einen neuen Vertrag.','v'],['Wenn ein gutes Angebot kommt, legen wir dir keine Steine in den Weg.','g'],['Konzentrier dich erstmal auf den Fußball.','r']],
+ streit:[['Ich will keinen Streit in meiner Mannschaft. Klärt das!','h'],['Setzt euch zusammen und redet in Ruhe darüber.','r'],['Ich stehe hinter dir in dieser Sache.','w']],
+ ziel:[['Was ist dir gerade am wichtigsten?','r']]};return m[k]||[]}
+function tkEval(p,k,li,X){const[tx,ton]=tkLines(p,k,X)[li],ch=p.chr;let s=0,rx='',fx=0,extra=null;
+ const perf=X.lr!=null?X.lr:6.6+p.form*0.5,good=perf>=7.2,bad=perf<6.4,mid=!good&&!bad;
+ if(k==='lob'){if(good)s=ton==='w'?6:ton==='r'?4.5:(ch==='lead'||ch==='pro'?5:ch==='diva'?-3:2);else if(mid)s=ton==='f'?(ch==='pro'||ch==='lead'?3:0):ton==='w'?(ch==='diva'||ch==='team'?3:1):2;else s=ton==='w'?(ch==='diva'?2:-2):ton==='r'?-1:(ch==='pro'||ch==='lead'?2.5:0);
+  if(ch==='diva'&&s>0)s+=2;if(ch==='team'&&s>0)s+=1;if(ton==='f'&&s>0)fx=0.3}
+ else if(k==='krit'){if(bad){const take=ch==='lead'||ch==='pro'||(ch==='team'&&ton!=='h');s=ton==='h'?(take?3:ch==='calm'?0:-7):ton==='f'?(take?4.5:ch==='calm'?1:-4):(ch==='diva'?1:3);if(s>2)fx=ton==='h'?0.9:0.6}
+  else if(mid)s=ton==='r'?(ch==='pro'||ch==='lead'?2:0):ton==='f'?(ch==='lead'?1:-2.5):-5;
+  else s=ton==='r'?-2:ton==='f'?-5:-8;if(ch==='diva'&&s<0)s-=2;if(ch==='hot'&&s<0)s-=1.5;if(ch==='calm')s*=0.5}
+ else if(k==='rolle'){const pl=X.share??(X.exp==='stamm'?0.8:0.3),wants=p.goal==='stamm'||p.goal==='entw'||X.exp==='stamm';
+  if(ton==='w'){s=pl>=0.6?5:pl>=0.35?1.5:-4;if(s<0)rx='glaubt'}
+  else if(ton==='r'){s=pl>=0.6?2:wants?(ch==='pro'||ch==='lead'?1.5:-1.5):2}
+  else if(ton==='p'){if(p.prom){s=-1;rx='schon'}else{s=wants?7:4;extra='prom'}}
+  else{s=X.exp==='erg'?(ch==='pro'||ch==='calm'?1.5:-2):X.exp==='rot'?-4:-8;if(ch==='diva')s-=3}}
+ else if(k==='mut'){const need=p.mor<55||p.form<-0.4||X.inj;s=!need?0:ton==='w'?(ch==='team'||ch==='diva'?6:4):ton==='r'?(ch==='calm'||ch==='pro'?4:2.5):(ch==='lead'?5:ch==='diva'?1:3)}
+ else if(k==='zuk'){const ex=p.con<=1;if(ton==='w')s=p.goal==='wechsel'?-2:3;else if(ton==='v'){if(ex){s=5;extra='vtr'}else s=1}else if(ton==='g')s=p.goal==='wechsel'?6:X.role==='Führungsspieler'?-6:-4;else s=ex&&p.goal!=='wechsel'?-3:0}
+ else if(k==='streit'){const o=X.fe[0];if(ton==='h')s=ch==='hot'||ch==='diva'?-3:ch==='lead'||ch==='pro'?3:1;else if(ton==='r')s=ch==='hot'?1:3;else s=4;extra={o:o.id,ok:ton==='h'?(ch==='lead'||ch==='pro'?0.6:0.3):ton==='r'?0.45:0.15,side:ton==='w'}}
+ else if(k==='ziel'){s=2;rx='ziel'}
+ // Wiederholung
+ const tl=p.tkl||{};if(tl[k]!=null&&S.ev-tl[k]<6&&k!=='ziel'){s=s>0?s*0.3:s*1.2;rx=rx||'wdh'}
+ s+=(R()-0.5)*2.4;if(ch==='calm')s*=0.75;
+ return{s,rx,fx,extra,tx,ton}}
+function tkReply(p,k,o,X){const s=o.s,f=p.n.split(' ').slice(-1)[0];
+ if(o.rx==='wdh'&&s<2.5)return TKN([`„Trainer, das hast du mir erst neulich gesagt.“`,`„Ja… das weiß ich schon.“`,`Er nickt nur – das hat er schon mal gehört.`]);
+ if(o.rx==='schon')return `„Du hast mir doch schon einen Stammplatz versprochen.“`;
+ if(o.rx==='ziel')return `„Ehrlich gesagt geht es mir vor allem um eins: ${GOAL[p.goal]}.“`;
+ if(o.rx==='glaubt')return TKN([`„Das sagst du, aber ich sitze nur auf der Bank.“`,`„Dann stell mich doch auch auf.“`]);
+ const P={
+  lob:[[`„Danke, Trainer! Das gibt mir richtig Selbstvertrauen.“`,`„Das freut mich wirklich. Ich will genau so weitermachen.“`],[`„Danke. Ich gebe mein Bestes.“`,`„Okay, danke.“`],[`„Ich weiß selbst, dass das nicht gut war.“`,`„Lob? Dafür? Ich war heute schwach.“`,`„Ich habe nicht das Gefühl, dass du mir wirklich zuschaust.“`]],
+  krit:[[`„Du hast recht. Ich zeige dir im nächsten Spiel, was ich kann.“`,`„Verstanden. Das wird nicht wieder vorkommen.“`],[`„Okay.“`,`„Ich habe es gehört.“`],[`„Das ist unfair. Ich habe mich reingehängt!“`,`„Warum immer ich? Die anderen waren auch nicht besser.“`,`„So redet niemand mit mir.“`]],
+  rolle:[[`„Das ist gut zu hören. Ich werde dich nicht enttäuschen.“`,`„Danke, dass du so offen bist. Ich gebe Gas.“`],[`„Ich verstehe.“`,`„Okay, ich werde es versuchen.“`],[`„Damit bin ich nicht einverstanden. Ich will spielen.“`,`„Dann muss ich mir überlegen, ob ich hier richtig bin.“`]],
+  mut:[[`„Danke, Trainer. Das bedeutet mir viel.“`,`„Das tut gut. Ich kämpfe mich zurück.“`],[`„Ja… danke.“`,`„Mal sehen.“`],[`„Ich brauche kein Mitleid.“`,`„Lass mich einfach in Ruhe.“`]],
+  zuk:[[`„Das freut mich. Ich fühle mich hier wohl.“`,`„Das ist ein gutes Gefühl. Ich bin gespannt auf das Angebot.“`,`„Danke, dass du so ehrlich bist.“`],[`„Okay, wir werden sehen.“`,`„Ich denke darüber nach.“`],[`„Das heißt also, ihr braucht mich nicht?“`,`„Das enttäuscht mich ehrlich gesagt.“`]],
+  streit:[[`„Okay. Ich gehe auf ihn zu.“`,`„Du hast recht, das bringt der Mannschaft nichts.“`],[`„Ich denke darüber nach.“`],[`„Er hat angefangen, nicht ich!“`,`„Halt dich da raus, Trainer.“`]]}[k]||[[''],[''],['']];
+ if(k==='zuk'&&o.ton==='g'&&s>=2.5)return TKN([`„Danke für deine Ehrlichkeit. Ich hoffe, es ergibt sich etwas.“`,`„Das ist fair. Danke, Trainer.“`]);
+ return TKN(P[s>=2.5?0:s>-2?1:2])}
+function sheetTalk(id,k){const p=S.P[id];if(!p||p.club!==S.uc)return;ensureDyn();const X=tkCtx(p),hd=`<div class=ph>${faceSvg(p,'fl')}<span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><div><h2>Gespräch mit ${esc(p.n)}</h2><small>${CHR[p.chr]} · Moral: ${moralTxt(p.mor)}</small></div></div>`;
+ const back=`<button class="btn s" style="width:100%;margin-top:10px" data-act=pl data-id=${id}>← Zurück zum Profil</button>`;
+ if(p.tk!=null&&p.tk>=S.ev-1&&p.tk<=S.ev&&!U.tko){openSheet(hd+`<p class=mu>Du hast gerade erst mit ${esc(p.n)} gesprochen. Gib ihm ein, zwei Spieltage Zeit, bevor du ihn wieder ansprichst.</p>`+back);return}
+ if(!k){const W=tkWorry(p);openSheet(hd+`<h3>Was ihn gerade beschäftigt</h3>${W.length?`<div class=tkw>${W.map(([c,t,d])=>`<div><b class=${c}>${esc(t)}</b>${d?`<small>${d}</small>`:''}</div>`).join('')}</div>`:'<p class=mu>Nichts Besonderes – er wirkt ausgeglichen.</p>'}
+  <h3>Worüber willst du reden?</h3><div class=tkt>${TKT.filter(t=>t[3](p,X)).map(([kk,t,d])=>`<button data-act=tkt data-id=${id} data-v=${kk}><b>${t}</b><small>${kk==='lob'||kk==='krit'?(X.lr!=null?`Letztes Spiel: Note ${dec(X.lr)}`:'Seine Form: '+formTxt(p.form)):kk==='streit'?'Mit '+esc(X.fe[0].n):d}</small></button>`).join('')}</div>`+back);return}
+ const T=TKT.find(t=>t[0]===k),L=tkLines(p,k,X);
+ openSheet(hd+`<h3>${T[1]}</h3><p class=mu>Was sagst du zu ihm?</p><div class=tkt>${L.map(([t],i)=>`<button data-act=tks data-id=${id} data-v="${k}:${i}"><b>„${esc(t)}“</b></button>`).join('')}</div><button class="btn s" style="width:100%;margin-top:10px" data-act=tkb data-id=${id}>← Anderes Thema</button>`)}
+function tkSay(id,kv){const p=S.P[id];if(!p||p.club!==S.uc)return;const[k,i]=kv.split(':'),X=tkCtx(p),o=tkEval(p,k,+i,X);let s=o.s,note='';
+ let d=s>=5?Math.round(7+s):s>=2.5?Math.round(2+s):s>-2?0:s>-5?Math.round(s-2):Math.round(s-4);d=cl(d,-16,14);
+ if(o.extra==='prom'&&s>-2){p.prom={t:'stamm',until:S.ev+8,s:0,m:0};note=`Er erwartet jetzt, in mindestens 60 % der nächsten 8 Spiele von Beginn an zu spielen.`}
+ if(o.extra==='vtr'&&d>0){p.vtw=S.ev;note='Er rechnet jetzt mit einem Vertragsangebot. Lass ihn nicht zu lange warten.'}
+ if(o.extra&&o.extra.o!=null){const ok=R()<o.extra.ok,q=S.P[o.extra.o];if(ok&&q){S.rel[relK(p.id,q.id)]=0;delete S.rel[relK(p.id,q.id)];note=`Der Streit mit ${q.n} ist beigelegt.`;d=Math.max(d,2)}else if(q&&o.extra.side){q.mor=cl(q.mor-6,0,100);note=`${q.n} hat mitbekommen, dass du dich auf ${p.n}s Seite stellst – er ist verärgert.`}else if(q)note=`Die beiden sind sich noch nicht grün.`}
+ if(o.fx&&d>0)p.form=cl(p.form+o.fx,-3,3);
+ const m0=moralTxt(p.mor);p.mor=cl(p.mor+d,0,100);const m1=moralTxt(p.mor);p.tk=S.ev;p.tkl=p.tkl||{};p.tkl[k]=S.ev;if(d)p.tkm=[d,S.ev];
+ if(d<=-9&&p.chr==='hot'&&R()<0.4){note=(note?note+' ':'')+'Er ist richtig wütend aus deinem Büro gestürmt. Die Mannschaft hat es mitbekommen.';squad(S.uc).forEach(q=>{if(q.id!==p.id)q.mor=cl(q.mor-1,0,100)})}
+ S.chem=chemCalc().v;save();
+ const hd=`<div class=ph>${faceSvg(p,'fl')}<span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><div><h2>${esc(p.n)}</h2><small>${CHR[p.chr]}</small></div></div>`;
+ const fb=d>=8?['t-g','Begeistert']:d>0?['t-g','Positiv']:d===0?['mu','Keine Wirkung']:d>=-7?['t-r','Verärgert']:['t-r','Sehr verärgert'];
+ openSheet(hd+`<div class=tkq><small>Du:</small><p>„${esc(o.tx)}“</p></div><div class="tkq tka"><small>${esc(p.n)}:</small><p>${tkReply(p,k,o,X)}</p></div>
+ <div class=tkr><b class=${fb[0]}>${fb[1]}</b><span>Moral: ${m0}${m1!==m0?` → <b class=${d>0?'t-g':'t-r'}>${m1}</b>`:''} <small class=mu>(${d>0?'+':''}${d})</small></span></div>${note?`<p class=mu>${esc(note)}</p>`:''}
+ <button class="btn s" style="width:100%;margin-top:10px" data-act=pl data-id=${id}>← Zurück zum Profil</button>`)}
 function vDyn(){ensureDyn();const sq=squad(S.uc),H=hierOf(),C=chemCalc(),c=S.C[S.uc],xi=new Set((c.line||[]).slice(0,11));
  const grp=['Führungsspieler','Etabliert','Neuzugang','Mitläufer'].map(g=>[g,sq.filter(p=>H[p.id]===g).sort((a,b)=>b.ovr-a.ovr)]).filter(x=>x[1].length);
  const row=p=>`<button class=prow data-act=pl data-id=${p.id}><span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><span class=pm><b>${esc(p.n)}</b><small>${CHR[p.chr]} · Ziel: ${GOAL[p.goal]}${p.prom?' · Stammplatz versprochen':''}</small></span><span class=pv><b>${Math.round(p.mor)}</b><small>Moral</small></span></button>`;
@@ -1143,7 +1230,7 @@ function sheetPlayer(id){const p=S.P[id];if(!p)return;const mine=p.club===S.uc,p
  h+=`<div class=grid>${[['Talent',potKnown(p)?`<span class=stars>${stars}</span>`:'<span class=mu>unbekannt</span>'],['Marktwert',fm(val(p))],['Gehalt pro Jahr',fm(p.wage)],['Vertrag',p.club===-1?'–':'bis '+(S.season+p.con)+(mine&&p.opt?' (+1 Option)':'')],['Fitness',Math.round(p.fit)+'%'],['Form',formTxt(p.form)],['Nebenpositionen',altS(p)?altOf(p).map(x=>PN[x]).join(', '):'keine'],['Stärken',traitTxt(p)||'–'],['Sprachen',esc(lngTxt(p,S.uc))],['Moral',moralTxt(p.mor)+' '+dbS(moodB(p.mor))],['Tagesform',(p.ovr+dayB(p))+' '+dbS(dayB(p))],['Status',p.inj?esc(p.injn||'Verletzt')+' · '+p.inj:p.sus?'Gesperrt · '+p.sus:'Einsatzbereit']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
  <h3>Diese Saison</h3><div class="grid g4">${[['Spiele',p.st.a],['Tore',p.st.g],['Vorlagen',p.st.as],['Ø Note',avg]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>`;
  if(mine){ensureDyn();const H=hierOf(),rl=rels(p.id).filter(([o])=>S.P[o]);h+=`<h3>Persönlichkeit</h3><div class=grid>${[['Charakter',CHR[p.chr]],['Rolle',H[p.id]],['Ziel',GOAL[p.goal]],['Versprechen',p.prom?'Stammplatz ('+p.prom.s+'/'+p.prom.m+')':'–']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div><p class=mu>${CHRD[p.chr]}${rl.length?' '+rl.map(([o,r])=>(r>0?'Freund von ':'Im Streit mit ')+esc(S.P[o].n)).join(' · ')+'.':''}</p>
- <h3>Gespräch führen</h3><div class=tkg><button class="btn s" data-act=talk data-v=lob data-id=${id}>Loben</button><button class="btn s" data-act=talk data-v=krit data-id=${id}>Kritisieren</button><button class="btn s" data-act=talk data-v=stamm data-id=${id}>Stammplatz versprechen</button><button class="btn s" data-act=talk data-v=ziel data-id=${id}>Nach Zielen fragen</button></div><p id=tres class=res></p>`}
+ <button class=btn style="width:100%;margin-top:8px" data-act=tko data-id=${id}>💬 Gespräch führen</button>`}
  const yo=def=>[1,2,3,4,5].map(y=>`<option value=${y}${y===def?' selected':''}>${y} ${y>1?'Jahre':'Jahr'} (bis ${S.season+y})</option>`).join('');
  if(mine&&(p.so||p.rc||p.opt||p.rl))h+=`<h3>Vertragsdetails</h3><p class=mu>${esc(conTxt(p))}</p>${p.opt?`<p class=mu>Die Option wird am Saisonende automatisch gezogen, wenn der Vertrag ausläuft.</p><button class="btn s" style="width:100%" data-act=optx data-id=${id}>Option verfallen lassen</button>`:''}`;
  if(mine&&p.ln==null)h+=`<h3>Vertrag verlängern</h3><p class=mu>Forderung: ${fm(extDemand(p))} pro Jahr</p><div class=frm><select id=ext aria-label="Laufzeit">${yo(3)}</select><button class=btn data-act=ext data-id=${id}>Verlängern</button></div><p id=res class=res></p>
@@ -1583,7 +1670,7 @@ document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.
  case 'ment':S.C[S.uc].ment=+v;save();render();break;
  case 'press':S.C[S.uc].press=+v;save();render();break;
  case 'lg':U.lg=v;render();break;
- case 'eg':U.eg=v;render();break;case 'kv':U.kv=v;render();break;case 'kb':U.kb=v;render();break;case 'mv':U.mv=v;render();break;case 'lgv':U.lgv=v;render();break;case 'ytup':ytUp(v);break;case 'ytrel':ytRel(v);break;case 'pca':pressAns(+v);save();render();break;case 'camp':camp(v);save();render();break;case 'frd':friendly(v);save();render();break;case 'slt':slToggle(id);save();render();sheetPlayer(id);break;case 'sch':scHire(+v);save();render();break;case 'scf':scFire(+v);save();render();break;case 'lin':loanIn(id);break;case 'lout':loanOut(id);break;case 'build':build(b.dataset.k,v);save();render();break;case 'mp':S.mp=v;save();render();break;case 'spo':sponPick(+v);save();render();break;case 'talk':talk(id,v);break;case 'qp':U.qp=v;render();break;
+ case 'eg':U.eg=v;render();break;case 'kv':U.kv=v;render();break;case 'kb':U.kb=v;render();break;case 'mv':U.mv=v;render();break;case 'lgv':U.lgv=v;render();break;case 'ytup':ytUp(v);break;case 'ytrel':ytRel(v);break;case 'pca':pressAns(+v);save();render();break;case 'camp':camp(v);save();render();break;case 'frd':friendly(v);save();render();break;case 'slt':slToggle(id);save();render();sheetPlayer(id);break;case 'sch':scHire(+v);save();render();break;case 'scf':scFire(+v);save();render();break;case 'lin':loanIn(id);break;case 'lout':loanOut(id);break;case 'build':build(b.dataset.k,v);save();render();break;case 'mp':S.mp=v;save();render();break;case 'spo':sponPick(+v);save();render();break;case 'tko':case 'tkb':sheetTalk(id);break;case 'tkt':sheetTalk(id,v);break;case 'tks':tkSay(id,v);break;case 'qp':U.qp=v;render();break;
  case 'lgmd':U.lgmd+= +v;render();break;
  case 'bid':bid(id);break;
  case 'ext':extend(id);break;

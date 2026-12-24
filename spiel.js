@@ -551,8 +551,8 @@ function faPlace(){{const f=squad(-1);if(f.length>400){f.sort((a,b)=>b.ovr-a.ovr
   if(b.lg===S.C[S.uc].lg||p.ovr>=85)msg('Transfer-News',`Der vereinslose ${p.n} (${p.age} J., Stärke ${p.ovr}) unterschreibt bei ${b.n}.`,'news')})}
 function incomingOffers(){const c=S.C[S.uc],bb=base(c.rep);squad(S.uc).forEach(p=>{if(p.ln!=null||newSign(p))return;if(S.inbox.some(m=>m.kind==='offer'&&!m.st&&m.data.pid===p.id))return;
  const ch=p.lst?0.3:(p.ovr>=bb+3?0.02:0);if(R()>=ch)return;
- const bs=[];for(let i=0;i<S.C.length;i++)if(i!==S.uc&&base(S.C[i].rep)>=p.ovr-6&&S.C[i].bal>val(p)*0.8)bs.push(i);if(!bs.length)return;const bi=pick(bs);
- const fee=Math.round(val(p)*(p.lst?0.75+R()*0.35:1.15+R()*0.4)/1e5)*1e5;
+ const bs=[];for(let i=0;i<S.C.length;i++){const b=base(S.C[i].rep);if(i!==S.uc&&S.C[i].par==null&&b>=p.ovr-6&&b<=p.ovr+4&&S.C[i].bal>val(p)*0.8)bs.push(i)}if(!bs.length)return;const hc=lgOf(S.uc).co,bh=bs.filter(i=>lgOf(i).co===hc),bi=pick(bh.length&&R()<0.75?bh:bs);
+ const fee=rFee(val(p)*(p.lst?0.75+R()*0.35:1.15+R()*0.4));
  msg(`Angebot für ${p.n}`,`${S.C[bi].n} (${lgOf(bi).n}) bietet ${fm(fee)} Ablöse für ${p.n} (Marktwert ${fm(val(p))}).`,'offer',{pid:p.id,bi,fee})})}
 function jobOffers(lo,hi,n){p4Init();const me=Math.round((S.C[S.uc].rep+45+S.mr*0.5)/2),c=[];S.C.forEach((x,i)=>{if(i!==S.uc&&x.rep>=me+lo&&x.rep<=me+hi)c.push(i)});return c.sort(()=>R()-.5).slice(0,n)}
 function postEvent(e,fx){S.dn=null;const k=S.cal[e].e,playing=new Set();fx.forEach(f=>{playing.add(f.h);playing.add(f.a)});
@@ -946,7 +946,7 @@ function lngTxt(p,ci){const L=pLangs(p).map(x=>LNG[x]||x).join(', ');if(ci==null
 const PEAK={TW:33,IV:32,DM:31,ZM:31,AV:30,OM:31,FL:31,ST:31};
 const pkOf=p=>(PEAK[p.pos]||31)+(((p.id*2654435761)>>>0)%5)-2;
 const starsOf=pot=>cl(Math.floor(((pot-58)/7+1)*2)/2,0.5,5);
-const starHTML=pot=>{const s=starsOf(pot),f=Math.floor(s),h=s-f>0;return '★'.repeat(f)+(h?'<span class=hs>★</span>':'')+'☆'.repeat(5-f-(h?1:0))};
+const starHTML=pot=>{const s=starsOf(pot),f=Math.floor(s),h=s-f>0;return '<span class=sr>'+'<span class=stf>★</span>'.repeat(f)+(h?'<span class=sth>★</span>':'')+'<span class=ste>★</span>'.repeat(5-f-(h?1:0))+'</span>'};
 const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+' Sterne'};
 function trLvl(ci){return ci===S.uc?((S.fac||{}).tr||3):cl(Math.round((S.C[ci].rep-38)/12),1,5)}
 function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const a=l.clubs.filter(ci=>S.C[ci].par==null).map(ci=>{const q=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return q.length?q.reduce((x,y)=>x+y,0)/q.length:50});return a.length?a.reduce((x,y)=>x+y,0)/a.length:55});S.dvTP=S.dvTP||{};

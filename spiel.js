@@ -1474,7 +1474,7 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
    <label>Nationalität${fs('na',[['','Alle'],...naList().map(x=>[x,x])])}</label>
    <label>Alter<span class=mm>${fn('amin','von',15,45)}${fn('amax','bis',15,45)}</span></label>
    <label>Stärke<span class=mm>${fn('smin','von',30,99)}${fn('smax','bis',30,99)}</span></label>
-   <label>Talent (mind.)<span class=rst>${[1,2,3,4,5].map(k=>`<button type=button class="${F.tal!==''&&F.tal!=null&&k<=+F.tal?'on':''}" data-act=mtal data-v=${k} aria-label="${k} Sterne">★</button>`).join('')}</span></label>
+   <label>Talent (mind.)<span class=rst>${(()=>{const tv=F.tal===''||F.tal==null?0:+F.tal;return [1,2,3,4,5].map(k=>`<span class="rs${k<=tv?' on':k-0.5===tv?' half':''}">★<button type=button class=rh1 data-act=mtal data-v=${k-0.5} aria-label="${String(k-0.5).replace('.',',')} Sterne"></button><button type=button class=rh2 data-act=mtal data-v=${k} aria-label="${k} Sterne"></button></span>`).join('')+`<small class=rsv>${tv?String(tv).replace('.',',')+' ★ oder mehr':'egal'}</small>`})()}</span></label>
    <label>Position${sel('mpos',[['','Alle'],...DPS.map(p=>[p,p+' · '+DPN[p]])])}</label></div>
   <h3>Finanzen</h3><div class=mfg>
    <label>Marktwert (Mio. €)<span class=mm>${fn('vmin','von',0,300,0.1)}${fn('vmax','bis',0,300,0.1)}</span></label>

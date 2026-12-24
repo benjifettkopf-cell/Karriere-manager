@@ -586,7 +586,7 @@ function postEvent(e,fx){S.dn=null;const k=S.cal[e].e,playing=new Set();fx.forEa
  if(S.ev<NE&&evDate(S.ev).getMonth()===2&&!S.fl.cw){S.fl.cw=1;const ex=squad(S.uc).filter(p=>p.con<=1);if(ex.length)msg('Auslaufende Verträge',`Diese Verträge laufen am Saisonende aus: ${ex.map(p=>p.n+' ('+p.ovr+')').join(', ')}. Verlängere rechtzeitig über das Spielerprofil.`)}
  if(S.board.conf<=8&&c.t.p>=Math.max(8,Math.round(lgOf(S.uc).fx.length*(S.board.fs===S.season?0.6:0.35)))&&posOf(S.uc)>S.board.tgt.pos+2&&!S.own){S.over='fired';S.jobs=jobOffers(-16,-3,3);msg('Entlassen',`Der Vorstand von ${c.n} hat dich entlassen.`)}}
 function playEvent(uM){if(uM)matchFines(uM);const e=S.ev,fx=evFix(e);fx.forEach(f=>{if(uM&&f===uM.f)finish(uM);else finish(fastSim(f))});postEvent(e,fx);save();render();if(!S.over)showSummary(e,fx,uM)}
-function goNext(){if(S.over)return;if(ddActive()){openSheet(`<h2>Deadline Day läuft noch</h2><p>Es ist ${hh(S.dd.h)} Uhr, das Transferfenster schließt um 18 Uhr. Willst du bis zum Transferschluss vorspulen? Offene Angebote verfallen dann.</p><div class=acts><button class=btn data-act=ddgo>Vorspulen und weiter</button><button class="btn s" data-act=close>Zurück</button></div>`);return}if(S.ev>=S.cal.length){seasonEnd();return}
+function goNext(){if(S.over)return;if(ddActive()){const op=(S.pb||[]).length+S.inbox.filter(x=>['offer','buyoff','cneg','ccnt'].includes(x.kind)&&!x.st).length;if(!op){while(ddActive())ddHour();save();render();goNext();return}openSheet(`<h2>Deadline Day läuft noch</h2><p>Es ist ${hh(S.dd.h)} Uhr, das Transferfenster schließt um 18 Uhr. Du hast noch <b>${op} offene${op>1?'':'s'} Angebot${op>1?'e':''}</b> (Posteingang). Willst du trotzdem bis zum Transferschluss vorspulen? Offene Angebote verfallen dann.</p><div class=acts><button class=btn data-act=ddgo>Vorspulen und weiter</button><button class="btn s" data-act=close>Zurück</button></div>`);return}if(S.ev>=S.cal.length){seasonEnd();return}
  const fx=evFix(S.ev),pl=new Set();fx.forEach(f=>{pl.add(f.h);pl.add(f.a)});pl.forEach(ci=>{if(ci!==S.uc)quickPick(ci)});
  const f=fx.find(f=>f.h===S.uc||f.a===S.uc);if(!f){playEvent(null);return}U.uf=f;
  const rp=fillLine(S.uc),home=f.h===S.uc&&!f.nt,o=f.h===S.uc?f.a:f.h,rm=rate(team(S.uc,home,1)),ro=rate(team(o,!home&&!f.nt,1)),out=squad(S.uc).filter(p=>!avail(p));save();
@@ -681,7 +681,7 @@ function takeJob(ci){S.uc=ci;if(S.off)S.off=S.off.filter(i=>i!==S.L[S.C[ci].lg].
 // ---------- Transfers ----------
 function askOf(p,n){const c=S.C[S.uc],st=S.C[p.club].line.includes(p.id);return Math.round(val(p)*(1.1+(st?0.25:0))*(S.C[p.club].rep>c.rep?1.12:1)*(p.lst?0.85:1)*n.k/1e5)*1e5}
 function negOf(pid){return S.neg[pid]||(S.neg[pid]={k:0.95+R()*0.1,tries:0})}
-function bid(pid){const p=S.P[pid],c=S.C[S.uc],fe=document.getElementById('fee'),fee=fe?Math.round(parseFloat((fe.value||'0').replace(',','.'))*1e6)||0:0,say=t=>{document.getElementById('res').innerHTML=t};
+function bid(pid){const p=S.P[pid],c=S.C[S.uc],fe=document.getElementById('fee'),fee=fe?Math.round(pNum(fe.value)*(+fe.dataset.u||1e6))||0:0,say=t=>{document.getElementById('res').innerHTML=t};
  if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(p.club===S.uc)return;if(p.ln!=null)return say('Der Spieler ist nur ausgeliehen.');
  if(squad(S.uc).length>=KMAX)return say('Dein Kader ist voll (maximal 60 Spieler).');
  const free=p.club===-1,n=negOf(pid);if(free){sheetCon(pid);return}
@@ -719,7 +719,7 @@ function conVal(p,o){const B=conBase(p),young=p.age<=21,rf={S:0.95,R:B.exS?1.1:1
  const n=S.neg[p.id]||{},bad=(n.fd||[]).filter(f=>(f.k==='maxY'&&o.y>f.v)||(f.k==='minY'&&o.y<f.v)||(f.k==='role'&&o.rl!=='S')||(f.k==='fa'&&!o.fa)||(f.k==='rc'&&!o.rc));
  const cost=o.hg+Array.from({length:o.y},(_,k)=>o.w*Math.pow(1+o.ri/100,k)).reduce((a,b)=>a+b,0)+o.ap*G*o.y+o.mp*tp*o.y;
  return{v,W,eff,G,tp,bad,cost}}
-function conRead(){const g=id=>document.getElementById(id),num=id=>Math.max(0,pNum((g(id)||{}).value)),rcE=num('crc')*1e6,cp=S.P[+((g('cmood')||{}).dataset||{}).id],mv=Math.max(1,cp?val(cp):1);
+function conRead(){const g=id=>document.getElementById(id),num=id=>Math.max(0,pNum((g(id)||{}).value)),rcE=num('crc')*MU(),cp=S.P[+((g('cmood')||{}).dataset||{}).id],mv=Math.max(1,cp?val(cp):1);
  return{w:Math.round(num('cw'))*1e3,y:+g('cy').value,hg:Math.round(num('chg'))*1e3,so:Math.min(100,num('cso')),rc:rcE>0?Math.max(0.01,rcE/mv):0,rcE,op:+g('cop').value,rl:g('crl').value,fu:g('cfu').value,ri:num('cri'),ap:Math.round(num('cap'))*100,mp:Math.round(num('cmp'))*1e3,fa:g('cfa').checked?1:0,lw:g('clw').checked?1:0}}
 function conLive(){const el=document.getElementById('cmood');if(!el)return;const p=S.P[+el.dataset.id],n=negOf(p.id),o=conRead(),X=conVal(p,o),r=X.v/(n.t||1),fee=n.ag?n.ag.fee:0;
  const lv=X.bad.length?['Erfüllt seine Forderungen nicht','var(--ac)',0.08]:r>=1?['Sehr gut – er würde unterschreiben','var(--ok)',1]:r>=0.95?['Gut – fast am Ziel','var(--ok)',0.8]:r>=0.85?['Grundlage für weitere Verhandlungen','var(--wa)',0.55]:r>=0.7?['Schlecht','var(--ac)',0.3]:['Inakzeptabel','var(--ac)',0.1];
@@ -727,7 +727,7 @@ function conLive(){const el=document.getElementById('cmood');if(!el)return;const
  const tc=document.getElementById('ctot');if(tc)tc.innerHTML=`Gesamtwert: <b>${fm(fee+X.cost)}</b><small>${fee?fm(fee)+' Ablöse + ':''}${fm(X.cost)} Vertrag über ${o.y} ${o.y>1?'Jahre':'Jahr'} (Gehalt, Handgeld, geschätzte Prämien)</small>`}
 function conSuggest(pid){const p=S.P[pid],n=negOf(pid),o=conRead();(n.fd||[]).forEach(f=>{if(f.k==='maxY'&&o.y>f.v)o.y=f.v;if(f.k==='minY'&&o.y<f.v)o.y=f.v;if(f.k==='role')o.rl='S';if(f.k==='fa')o.fa=1;if(f.k==='rc'&&!o.rc)o.rc=3});
  const X=conVal(p,{...o,w:0}),need=((n.t+0.01+R()*0.05)-X.v)*X.W/(1+o.ri/100*(o.y-1)/2);const g=id=>document.getElementById(id);
- g('cw').value=Math.max(1,Math.ceil(need/5e3)*5);g('cy').value=o.y;g('crl').value=o.rl;g('cfa').checked=!!o.fa;if(o.rc&&!o.rcE)g('crc').value=String(Math.round(val(p)*o.rc/1e5)/10).replace('.',',');conLive()}
+ g('cw').value=Math.max(1,Math.ceil(need/5e3)*5);g('cy').value=o.y;g('crl').value=o.rl;g('cfa').checked=!!o.fa;if(o.rc&&!o.rcE)g('crc').value=fmIn(Math.round(val(p)*o.rc/1e4)*1e4);conLive()}
 function sheetCon(pid){const p=S.P[pid];if(!p)return;const n=conInit(p),free=p.club===-1,B=conBase(p),v=val(p),c=S.C[S.uc];
  let h=`<h2>Spielerverhandlungen</h2><p class=mu>${esc(p.n)} · ${DPN[dpOf(p)]} · ${p.age} J. · Stärke ${ovS(p)} · ${free?'vereinslos':esc(cn(p.club))}</p><p class=okt>${free?'Vereinslos – keine Ablöse.':'Mit Verein für '+fm(n.ag?n.ag.fee:0)+' einig.'}</p>`;
  if(n.dead){openSheet(h+`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`);return}
@@ -757,7 +757,7 @@ function sheetCon(pid){const p=S.P[pid];if(!p)return;const n=conInit(p),free=p.c
  <label>Auflaufprämie pro Spiel (Hundert €)<input id=cap type=text inputmode=decimal autocomplete=off value=0></label>
  <label>Meisterprämie (Tsd. €)<input id=cmp type=text inputmode=decimal autocomplete=off value=0></label>
  <label>Weiterverkaufsbeteiligung für ihn (% einer späteren Ablöse)<input id=cso type=text inputmode=decimal autocomplete=off value=0></label>
- <label>Ausstiegsklausel (Mio. €, 0 = keine)<input id=crc type=text inputmode=decimal autocomplete=off value=0></label>
+ <label>Ausstiegsklausel (${MUL()}, 0 = keine)<input id=crc type=text inputmode=decimal autocomplete=off value=0></label>
  <label>Vereinsoption (+1 Jahr)${sel('cop',[[0,'nein'],[1,'ja – du kannst um 1 Jahr verlängern']],0)}</label>
  <label class=chk><input type=checkbox id=cfa> Freigabe bei Abstieg</label>
  <button class="btn s" data-act=csug data-id=${pid}>Vorschlag</button>
@@ -839,7 +839,7 @@ function sheetOffer(pid){const p=S.P[pid];if(!p||p.club!==S.uc)return;const lg=U
 // ---------- Ansichten ----------
 function calStrip(){if(S.ev>=S.cal.length)return '';const nd=evDate(S.ev),d=new Date(curDay()),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));const ev=new Set(S.cal.map(x=>{const t=new Date(x.t);return t.toDateString()}));
  return `<div class=cal data-act=tab data-tab=kal role=button aria-label="Kalender öffnen"><div class=calm><b>${['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'][d.getMonth()]} ${d.getFullYear()}</b></div>${[0,1,2,3,4,5,6].map(i=>{const x=new Date(m);x.setDate(m.getDate()+i);const on=x.toDateString()===d.toDateString(),nx=x.toDateString()===nd.toDateString();return `<div class="cd${on?' on':''}${nx?' nx':''}${ev.has(x.toDateString())?' ev':''}"><small>${on?'HEUTE':['SO','MO','DI','MI','DO','FR','SA'][x.getDay()]}</small><b>${x.getDate()}</b></div>`}).join('')}</div>`}
-function topHTML(){const c=S.C[S.uc];return `${calStrip()}<div class=thd>${crest(S.uc,1)}<div class=tt><b>${esc(c.n)}</b><small class=tmg>${esc(S.mgr||'')}</small><div class=tbar><span>${S.ev<S.cal.length?'Heute '+fd(new Date(curDay()),0):'Saisonende'}</span><span>${fm(c.bal)}</span><span>${c.t.p?posOf(S.uc)+'. Platz':esc(lgOf(S.uc).n)}</span><span>${S.own?'Umfeld':'Vorstand'} ${Math.round(S.board.conf)}%</span></div></div>${S.ev<S.cal.length?`<button class=skb data-act=skipm aria-label="Tage vorspulen"><b>+</b><small>Tage</small></button>`:''}<button class="btn gob" data-act=go aria-label="${S.ev<S.cal.length?'Weiter':'Bilanz'}"><i>▶︎</i><span>${S.ev<S.cal.length?'Weiter':'Bilanz'}</span></button></div>`}
+function topHTML(){const c=S.C[S.uc];return `${calStrip()}<div class=thd>${crest(S.uc,1)}<div class=tt><b>${esc(c.n)}</b><small class=tmg>${esc(S.mgr||'')}</small><div class=tbar><span>${S.ev<S.cal.length?'Heute '+fd(new Date(curDay()),0):'Saisonende'}</span><span>${fm(c.bal)}</span><span>${c.t.p?posOf(S.uc)+'. Platz':esc(lgOf(S.uc).n)}</span><span>${S.own?'Umfeld':'Vorstand'} ${Math.round(S.board.conf)}%</span></div></div>${S.ev<S.cal.length?`<button class=skb data-act=skipm aria-label="Tage vorspulen"><b>+</b><small>Tage</small></button>`:''}<button class="btn gob" data-act=go aria-label="${S.ev<S.cal.length?'Weiter':'Bilanz'}"><i>▶︎</i><span>${S.ev>=S.cal.length?'Bilanz':ddActive()?'18 Uhr':'Weiter'}</span></button></div>`}
 function render(){U.fxr=[];if(!S){renderStart();return}if(!S.over&&S.ev<S.cal.length)ddInit();if(S.dvPop&&$('#back')&&$('#back').hidden){S.dvPop=0;setTimeout(sheetDev,80)}if(S.over){renderOver();return}
  $('#top').innerHTML=topHTML();$('#nav').hidden=false;$('#main').innerHTML=({buero:vBuero,kader:vKader,taktik:vTaktik,liga:vLiga,markt:vMarkt,klub:vKlub,kal:vKal}[U.tab])();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===U.tab));const un=S.inbox.filter(m=>!m.read).length;$('#nb').textContent=un?String(un):''}
@@ -999,7 +999,7 @@ function pressMake(nu){const f=nu.f,o=f.h===S.uc?f.a:f.h,c=S.C[S.uc],on=S.C[o].n
  if(winOpen())Q.push({q:'Wird es noch Neuzugänge geben?',o:[['„Wir halten die Augen offen.“',{m:-1,f:2,c:0}],['„Ich bin mit meinem Kader sehr zufrieden.“',{m:4,f:-1,c:0}],['„Dafür muss der Verein Geld investieren.“',{m:0,f:3,c:-5}]]});
  if(S.price>(20+c.rep/4)*1.3)Q.push({q:'Viele Fans beschweren sich über die hohen Ticketpreise. Ihre Meinung?',o:[['„Ich verstehe die Fans, das ist zu teuer.“',{m:0,f:4,c:-3}],['„Das entscheidet nicht der Trainer.“',{m:0,f:-2,c:1}],['„Wer Topfußball will, muss dafür zahlen.“',{m:0,f:-4,c:2}]]});
  if(!Q.length)return null;const x=pick(Q);return{e:nu.e,q:x.q,o:x.o,opp:on}}
-function pressCheck(){p4Init();const nu=nextUser();if(!nu||S.pcE===nu.e)return;S.pcE=nu.e;if(S.pc)return;const o=nu.f.h===S.uc?nu.f.a:nu.f.h,big=S.C[o].rep>=S.C[S.uc].rep+5||nu.f.nt||nu.f.ko;if(R()<(big?0.5:0.2)){const p=pressMake(nu);if(p)S.pc=p}}
+function pressCheck(){p4Init();const nu=nextUser();if(!nu||S.pcE===nu.e)return;if(S.cal[nu.e]&&d0(S.cal[nu.e].t)-curDay()>7*DAY)return;S.pcE=nu.e;if(S.pc)return;const o=nu.f.h===S.uc?nu.f.a:nu.f.h,big=S.C[o].rep>=S.C[S.uc].rep+5||nu.f.nt||nu.f.ko;if(R()<(big?0.5:0.2)){const p=pressMake(nu);if(p)S.pc=p}}
 function pressAns(i){const P=S.pc;if(!P)return;const [t,x]=P.o[i];squad(S.uc).forEach(p=>{p.mor=cl(p.mor+x.m+(x.m<0&&(p.chr==='diva'||p.chr==='hot')?-2:0),0,100)});if(x.pid&&S.P[x.pid])S.P[x.pid].mor=cl(S.P[x.pid].mor+x.pm,0,100);fanAdd(x.f);S.board.conf=cl(S.board.conf+x.c,0,100);
  const ef=[x.m?`Mannschaft ${x.m>0?'+':''}${x.m}`:'',x.pid?`${S.P[x.pid].n} ${x.pm>0?'+':''}${x.pm}`:'',x.f?`Fans ${x.f>0?'+':''}${x.f}`:'',x.c?`Vorstand ${x.c>0?'+':''}${x.c}`:''].filter(Boolean).join(' · ');
  S.pcLast={q:P.q,a:t,ef:ef||'keine besondere Wirkung'};S.pc=null}
@@ -1023,7 +1023,7 @@ function vPre(){const c=S.C[S.uc],fr=S.fr.filter(x=>x.s===S.season);
  <h3>Testspiele (${fr.length}/3)</h3>${fr.map(x=>`<div class=br><span>${esc(x.o)}</span><b>${x.gf}:${x.ga}</b><span>${fm(x.inc)}</span></div>`).join('')}
  ${fr.length<3?`<div class=list>${FRT.map(([k,n,cf])=>`<button class="btn s" data-act=frd data-v=${k} style="text-transform:none;letter-spacing:0">${n}<br><small>Einnahmen ca. ${fm(Math.round(scl()*cf/1e4)*1e4)}${k==='top'?' · Sieg begeistert die Fans':k==='ama'?' · Niederlage wäre peinlich':''}</small></button>`).join('')}</div>`:''}</section>`}
 function vP4(){p4Init();pressCheck();const P=S.pc,L=S.pcLast;let h='';
- if(P)h+=`<section class="card press"><h2>🎤 Pressekonferenz</h2><p class=mu>Vor dem Spiel gegen ${esc(P.opp)}</p><p><b>${esc(P.q)}</b></p><div class=list>${P.o.map(([t],i)=>`<button class="btn s" data-act=pca data-v=${i} style="text-transform:none;letter-spacing:0;text-align:left">${esc(t)}</button>`).join('')}</div><p class=mu>Wenn du nicht antwortest, sind Medien, Fans und Vorstand verärgert.</p></section>`;
+ if(P)h+=`<section class="card press"><h2>🎤 Pressekonferenz</h2><p class=mu>Vor dem Spiel gegen ${esc(P.opp)}</p><p><b>${esc(P.q)}</b></p><div class=list>${P.o.map(([t],i)=>`<button class="btn s" data-act=pca data-v=${i} style="text-transform:none;letter-spacing:0;text-align:left">${esc(t)}</button>`).join('')}</div><p class=mu>Antworte bis zum Anpfiff – sonst sind Medien, Fans und Vorstand verärgert.</p></section>`;
  else if(L)h+=`<section class=card><h2>🎤 Letzte Pressekonferenz</h2><p class=mu>${esc(L.q)}</p><p>${esc(L.a)}</p><p class=mu>Wirkung: ${esc(L.ef)}</p></section>`;
 
  const t=S.tit;h+=`<section class=card><h2>Fans & Karriere</h2><div class=grid>${[['Ansehen national',pTxt(S.C[S.uc].rep)+' ('+Math.round(S.C[S.uc].rep)+')'],['Ansehen international',pTxt(S.C[S.uc].ip??ipBase(S.uc))+' ('+Math.round(S.C[S.uc].ip??ipBase(S.uc))+')'],['Fan-Stimmung',fanTxt(S.fan)+' ('+Math.round(S.fan)+')'],['Dein Ruf',mrTxt(S.mr)+' ('+Math.round(S.mr)+')'],['Saisons als Trainer',S.hist.length],['Titel',t.length]].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
@@ -1247,7 +1247,7 @@ function sheetPlayer(id){const p=S.P[id];if(!p)return;const mine=p.club===S.uc,p
  if(!mine){scInit();const k=kn(p);h+=`<h3>Scouting</h3><p class=mu>${k>=100?'Komplett gescoutet.':`Bekannt zu ${k} %. Stärke und Potenzial sind nur geschätzt.${S.sl.includes(id)?(l=>l>0?` Scoutbericht in ca. ${l} ${l===1?'Tag':'Tagen'}.`:' Wartet auf einen freien Scout.')(scLeft(p)):''}`}</p><button class="btn s" style="width:100%" data-act=slt data-id=${id}>${S.sl.includes(id)?'Von Beobachtungsliste nehmen':'Auf Beobachtungsliste setzen'}</button>`}
  if(mine&&p.ln!=null)h+=`<p class=t-w>Leihspieler von ${esc(S.C[p.ln].n)} bis Saisonende.</p>`;else if(!mine&&p.ln!=null)h+=`<p class=mu>Ausgeliehen von ${esc(cn(p.ln))} – kein Transfer möglich.</p>`;else if(mine&&winOpen())h+=`<div class=acts><button class="btn s" data-act=lout data-id=${id}>Bis Saisonende verleihen</button></div><p id=lres class=res></p>`;
  if(p.ln!=null){}else if(mine){}else if(winOpen()){const free=p.club===-1;const ng=S.neg[id]||{},pb=(S.pb||[]).find(b=>b.pid===id),wc=willChance(p),it=wc<=0?'<b class=t-r>keins</b>':wc<0.3?'<b class=t-r>gering – er verlangt viel mehr Gehalt</b>':wc<0.6?'<b class=t-w>mittel</b>':'<b class=okt>hoch</b>';
- h+=`<h3>${free?'Vertrag anbieten':'Transfer'}</h3><p class=mu>Interesse des Spielers: ${it} · Gehaltsforderung ca. ${fm(conBase(p).D)} pro Jahr${free?' · vereinslos, keine Ablöse':''}</p>${ng.dead?`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`:free||ng.ag?`${ng.ag?`<p class=okt>Ablöse mit ${esc(cn(p.club))} vereinbart: ${fm(ng.ag.fee)}.</p>`:''}<button class=btn style="width:100%" data-act=conx data-id=${id}>Vertragsgespräch führen</button>`:pb?`<p class=t-w>Dein Angebot über ${fm(pb.fee)} liegt bei ${esc(cn(p.club))}. Die Antwort kommt ${pb.dh!=null?'in der nächsten Stunde':'in 1–2 Tagen'}.</p>`:`<p class=mu>Erst einigst du dich mit dem Verein über die Ablöse. Der Verein antwortet nach ein paar Tagen. Danach verhandelst du mit dem Spieler über den Vertrag.</p><div class=frm><label>Ablöse in Mio. €<input id=fee type=text inputmode=decimal autocomplete=off value="${(val(p)/1e6).toFixed(2).replace(/\.?0+$/,'').replace('.',',')}"></label><button class=btn data-act=bid data-id=${id}>Angebot abschicken</button></div>`}<p id=res class=res></p>${free?'':`<h3>Ausleihen</h3><p class=mu>Bis Saisonende, Leihgebühr ca. ${fm(Math.round(val(p)*0.06/5e4)*5e4)}, du zahlst das Gehalt.</p><button class="btn s" style="width:100%" data-act=lin data-id=${id}>Leihe anfragen</button><p id=lres class=res></p>`}`}
+ h+=`<h3>${free?'Vertrag anbieten':'Transfer'}</h3><p class=mu>Interesse des Spielers: ${it} · Gehaltsforderung ca. ${fm(conBase(p).D)} pro Jahr${free?' · vereinslos, keine Ablöse':''}</p>${ng.dead?`<p class=t-r>${esc(p.n)} hat die Gespräche abgebrochen.</p>`:free||ng.ag?`${ng.ag?`<p class=okt>Ablöse mit ${esc(cn(p.club))} vereinbart: ${fm(ng.ag.fee)}.</p>`:''}<button class=btn style="width:100%" data-act=conx data-id=${id}>Vertragsgespräch führen</button>`:pb?`<p class=t-w>Dein Angebot über ${fm(pb.fee)} liegt bei ${esc(cn(p.club))}. Die Antwort kommt ${pb.dh!=null?'in der nächsten Stunde':'in 1–2 Tagen'}.</p>`:`<p class=mu>Erst einigst du dich mit dem Verein über die Ablöse. Der Verein antwortet nach ein paar Tagen. Danach verhandelst du mit dem Spieler über den Vertrag.</p><div class=frm><label>Ablöse in ${MUL()}<input id=fee type=text inputmode=decimal autocomplete=off data-u=${MU()} value="${fmIn(val(p))}"></label><button class=btn data-act=bid data-id=${id}>Angebot abschicken</button></div>`}<p id=res class=res></p>${free?'':`<h3>Ausleihen</h3><p class=mu>Bis Saisonende, Leihgebühr ca. ${fm(loanFee(p))}, du zahlst das Gehalt.</p><button class="btn s" style="width:100%" data-act=lin data-id=${id}>Leihe anfragen</button><p id=lres class=res></p>`}`}
  else h+=`<p class=mu>Transfers sind nur in den Transferfenstern möglich: im Sommer bis 1. September und im Winter im Januar.</p>`;
  h+=`<div class=acts><button class="btn s" data-act=ped data-id=${id}>Spieler bearbeiten (Editor)</button></div>`;openSheet(h);bidCost()}
 function coHints(c,T,r){const h=[],tc=tacOf(c),sq=squad(S.uc),of=onField(T),q=sp=>{const x=of.filter(o=>o.sp===sp).map(o=>eff(S.P[o.id],sp));return x.length?x.reduce((a,b)=>a+b,0)/x.length:0},avg=of.reduce((s,o)=>s+eff(S.P[o.id],o.sp),0)/Math.max(1,of.length);
@@ -1406,10 +1406,11 @@ function scHire(i){scInit();const s=S.scp[i];if(!s||S.sco.length>=3)return;S.sco
 function scFire(i){scInit();const s=S.sco[i];if(!s)return;const k=Math.round(s.wage*0.5);S.C[S.uc].bal-=k;S.fin.wages+=k;S.sco.splice(i,1)}
 const scYear=()=>(S.sco||[]).reduce((s,x)=>s+x.wage,0);
 // Leihen
+const loanFee=p=>{const v=val(p)*0.06,st=v>=1e6?5e4:v>=1e5?5e3:1e3;return Math.round(v/st)*st};
 function loanIn(pid){const p=S.P[pid],c=S.C[S.uc],say=t=>{const r=document.getElementById('lres');if(r)r.innerHTML=t};
  if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(p.club<0||p.club===S.uc||p.ln!=null)return;if(squad(S.uc).length>=KMAX)return say('Dein Kader ist voll.');
  const from=p.club,fc=S.C[from],st=fc.line.includes(pid),n=S.neg[pid]||(S.neg[pid]={k:1,tries:0,will:null});if(n.lt)return say(`${esc(fc.n)} hat schon abgelehnt.`);
- const fee=Math.round(val(p)*0.06/5e4)*5e4;if(fee>canSpend())return say('Dafür reicht dein Kontostand nicht.');
+ const fee=loanFee(p);if(fee>canSpend())return say('Dafür reicht dein Kontostand nicht.');
  const ok=(!st||p.age<=21&&R()<0.4)&&c.rep>=fc.rep-14&&p.age<=29;if(!ok){n.lt=1;save();return say(`${esc(fc.n)} lehnt ab. ${st?'Er ist Stammspieler und wird gebraucht.':'Der Spieler möchte nicht zu einem so kleinen Verein.'}`)}
  c.bal-=fee;S.fin.buys+=fee;fc.bal+=fee;const j=fc.line.indexOf(pid);if(j>=0)fc.line[j]=null;p.ln=from;p.lnt=S.season;setClub(p,S.uc);p.lst=0;p.mor=Math.max(p.mor,72);delete S.neg[pid];if(!p.chr)p.chr=pick(Object.keys(CHR));quickPick(from);
  msg('Leihgeschäft perfekt',`${p.n} kommt bis Saisonende von ${fc.n}. Leihgebühr ${fm(fee)}, du zahlst sein Gehalt (${fm(p.wage)} pro Jahr).`,'news');save();render();sheetPlayer(pid)}
@@ -1461,8 +1462,8 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
   if(amin!=null&&p.age<amin||amax!=null&&p.age>amax)return false;
   const o=ovM(p);if(smin!=null&&o<smin||smax!=null&&o>smax)return false;
   if(tal!=null&&!(potKnown(p)&&starsOf(p.pot)>=tal))return false;
-  const v=val(p);if(vmin!=null&&v<vmin*1e6||vmax!=null&&v>vmax*1e6)return false;
-  if(gmax!=null&&p.wage>gmax*1e6)return false;
+  const v=val(p);if(vmin!=null&&v<vmin*MU()||vmax!=null&&v>vmax*MU())return false;
+  if(gmax!=null&&p.wage>gmax*MU())return false;
   if(F.vs==='aus'&&!(p.club>=0&&p.con<=1))return false;if(F.vs==='lang'&&!(p.con>=3))return false;
   if(F.ts==='lst'&&!p.lst)return false;if(F.ts==='fa'&&p.club!==-1)return false;if(F.ts==='kauf'&&p.club===-1)return false;
   if(F.fit&&(p.inj||p.sus))return false;if(F.lng&&lngFit(p,S.uc)<2)return false;if(F.real&&!realOK(p))return false;
@@ -1484,8 +1485,8 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
    <label>Talent (mind.)<span class=rst>${(()=>{const tv=F.tal===''||F.tal==null?0:+F.tal;return [1,2,3,4,5].map(k=>`<span class="rs${k<=tv?' on':k-0.5===tv?' half':''}">★<button type=button class=rh1 data-act=mtal data-v=${k-0.5} aria-label="${String(k-0.5).replace('.',',')} Sterne"></button><button type=button class=rh2 data-act=mtal data-v=${k} aria-label="${k} Sterne"></button></span>`).join('')+`<small class=rsv>${tv?String(tv).replace('.',',')+' ★ oder mehr':'egal'}</small>`})()}</span></label>
    <label>Position${sel('mpos',[['','Alle'],...DPS.map(p=>[p,p+' · '+DPN[p]])])}</label></div>
   <h3>Finanzen</h3><div class=mfg>
-   <label>Marktwert (Mio. €)<span class=mm>${fn('vmin','von',0,300,0.1)}${fn('vmax','bis',0,300,0.1)}</span></label>
-   <label>Gehalt bis (Mio. €/Jahr)${fn('gmax','egal',0,50,0.1)}</label>
+   <label>Marktwert (${MUL()})<span class=mm>${fn('vmin','von',0,300,0.1)}${fn('vmax','bis',0,300,0.1)}</span></label>
+   <label>Gehalt bis (${MUL()}/Jahr)${fn('gmax','egal',0,50,0.1)}</label>
    <label>Vertrag${fs('vs',[['','Alle'],['aus','Läuft bald aus (≤ 1 Jahr)'],['lang','Langfristig (≥ 3 Jahre)']])}</label>
    <label>Transferstatus${fs('ts',[['','Alle'],['lst','Auf der Transferliste'],['fa','Vereinslos'],['kauf','Nur mit Verein']])}</label></div>
   <h3>Suchgebiet</h3><div class=mfg>
@@ -1503,6 +1504,7 @@ const FACN={tr:['Trainingszentrum','Spieler entwickeln sich schneller.'],yo:['Ju
 const FACMAX={tr:5,yo:5,me:5,sh:5,vip:4},MPF={Günstig:[0.85,1.04],Normal:[1,1],Teuer:[1.18,0.95]};
 const SPN=['Nordwind Energie','Kraftwerk Versicherung','Bergland Brauerei','Helios Mobilfunk','Atlas Logistik','Vela Autohaus','Rheintal Bank','Polaris Reisen','Falkner Bau','Lumen Elektronik','Aurum Finanz','Stahlwerk Nord','Alpenquell','Merkur Handel','Orion Software','Kontor Hanse'];
 const now=()=>(S.cal[Math.min(S.ev,S.cal.length-1)]||{t:Date.now()}).t;
+const MU=()=>scl()<4e6?1e3:1e6,MUL=()=>MU()===1e3?'Tsd. €':'Mio. €',fmIn=v=>{const u=MU(),x=v/u;return String(u===1e3?Math.round(x):Math.round(x*100)/100).replace('.',',')};
 const scl=()=>{const c=S.C[S.uc];return c.rep*c.rep*6000*ES(S.uc)**0.8};
 function facInit(){const c=S.C[S.uc],l=cl(Math.round((c.rep-45)/10),1,5);S.fac={tr:l,yo:l,me:l,sh:Math.max(0,l-1),vip:Math.min(4,Math.max(0,l-1))};S.bq=[];S.mp='Normal';S.spo=null;sponOffers()}
 function ensureFac(){if(!S.fac)facInit();if(!S.bq)S.bq=[];if(!S.soff&&!S.spo)sponOffers()}
@@ -1718,7 +1720,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.ch;if(['cy',
  else if(LIVE&&k==='lment'){const M=LIVE.M;M.t[M.t[0].ci===S.uc?0:1].ment=+t.value}else if(LIVE&&k==='ltac'){const M=LIVE.M,T=M.t[M.t[0].ci===S.uc?0:1];T.tac=Object.assign({},T.tac||TACD);T.tac[t.dataset.k]=+t.value}
  else if(LIVE&&k==='lpress'){const M=LIVE.M;M.t[M.t[0].ci===S.uc?0:1].press=+t.value}
  else if(LIVE&&k==='lauto'){LIVE.M.auto=t.checked?1:0}});
-function bidCost(){const el=document.getElementById('bidc');if(!el)return;const fe=document.getElementById('fee'),fee=fe?(parseFloat((fe.value||'0').replace(',','.'))||0)*1e6:0,y=+((document.getElementById('yrs')||{}).value||1),w=+el.dataset.w;el.innerHTML=`Gesamtkosten: <b>${fm(fee+w*y)}</b><small>${fee?fm(fee)+' Ablöse + ':''}${fm(w)} Gehalt × ${y} ${y>1?'Jahre':'Jahr'}</small>`}
+function bidCost(){const el=document.getElementById('bidc');if(!el)return;const fe=document.getElementById('fee'),fee=fe?pNum(fe.value)*(+fe.dataset.u||1e6):0,y=+((document.getElementById('yrs')||{}).value||1),w=+el.dataset.w;el.innerHTML=`Gesamtkosten: <b>${fm(fee+w*y)}</b><small>${fee?fm(fee)+' Ablöse + ':''}${fm(w)} Gehalt × ${y} ${y>1?'Jahre':'Jahr'}</small>`}
 document.addEventListener('input',e=>{if(e.target.id==='fee')bidCost();if(['cw','chg','cap','cmp','cso','crc','cri'].includes(e.target.id))conLive()});
 
 function migrate(){if(!S)return;ipInit();dpMig();conMig();

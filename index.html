@@ -325,10 +325,30 @@ select,input{background:#2b2d31;border:1px solid #5a5f66;color:#fff;border-radiu
 .tkt{display:flex;flex-direction:column;gap:6px}.tkt button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}.tkt button b{display:block;font-size:14px}.tkt button small{display:block;font-size:11.5px;opacity:.7;margin-top:2px}.tkt button:active{background:rgba(255,255,255,.12)}
 .tkq{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);max-width:88%}.tkq small{font-size:11px;opacity:.6}.tkq p{margin:3px 0 0;font-size:14.5px}.tkq.tka{margin-left:auto;background:rgba(60,140,255,.16)}
 .tkr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.25)}.tkr b{font-size:15px}.tkr span{font-size:13px;text-align:right}
+/* Spielerprofil */
+.pp{margin:-6px -4px 10px;padding:14px 14px 12px;border-radius:16px;background:linear-gradient(150deg,color-mix(in srgb,var(--cc) 55%,#0b1420) 0%,color-mix(in srgb,var(--cc) 18%,#0b1420) 55%,#0b1420 100%);border:1px solid color-mix(in srgb,var(--cc) 45%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.pp:after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.10),transparent 70%);pointer-events:none}
+.pph{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding-right:30px}
+.ppf .fl{width:86px;height:104px;margin:0;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.ppi{min-width:0}.ppi h2{margin:0 0 4px;font-size:21px;line-height:1.1;letter-spacing:.2px;text-transform:none}
+.ppm{font-size:13px;opacity:.85;display:flex;align-items:center;gap:5px}.ppfl{font-size:17px;line-height:1}
+.ppc{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:13px;font-weight:700}.ppc .crest{width:24px;height:24px;flex:none}.ppc small{display:block;font-weight:500;opacity:.7;font-size:11px}
+.ppo{text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}.ppo b{font-size:38px;line-height:1;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.4)}.ppo b.est{opacity:.75}.ppo>small{font-size:10px;text-transform:uppercase;letter-spacing:1px;opacity:.7}.ppo .stars{font-size:11px;margin-top:3px;white-space:nowrap}
+.pppos{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.pppos .pb{font-size:12px;padding:3px 7px}.ppdn{font-size:13px;font-weight:700;margin-right:4px}.ppalt{opacity:.75;transform:scale(.9)}.ppst{font-size:12px;font-weight:700;color:#ff8a8a;background:rgba(255,80,80,.14);padding:3px 8px;border-radius:20px}
+.ppb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}.ppb>div{display:flex;flex-direction:column;gap:4px;min-width:0}.ppb small{font-size:10px;text-transform:uppercase;letter-spacing:.8px;opacity:.65}.ppb b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppbr{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.ppbr i{display:block;height:100%;border-radius:4px}.ppfo{font-size:16px;line-height:6px;height:6px;display:flex;align-items:center}
+.ppslot{width:100%;margin:0 0 10px}
+.ppt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ppt>div,.ppk>div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:9px 11px}.ppt small,.ppk small{display:block;font-size:11px;opacity:.65;margin-bottom:3px}.ppt b{font-size:15px}
+.ppk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ppk b{font-size:13px}
+.pps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pps>div{text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border-radius:12px;padding:10px 4px}.pps b{display:block;font-size:22px;font-weight:900}.pps small{font-size:10.5px;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
+.aup .slot{touch-action:none}
+.ppslot{display:block;width:100%;margin:0 0 10px;padding:8px 10px!important;font-size:12px!important;text-transform:none!important;letter-spacing:0!important;background:rgba(255,255,255,.05)!important;border:1px dashed rgba(255,255,255,.2)!important;box-shadow:none!important}
+.ppk>div:last-child:nth-child(odd),.ppt>div:last-child:nth-child(odd){grid-column:1/-1}
+#sh .acts .btn{font-size:11px;padding:10px 6px;overflow-wrap:anywhere;hyphens:auto}
 
 </style>
-<script>window.BUILD_V="1913a32c3f"</script>
+<script>window.BUILD_V="0805877e2b"</script>
 <script src="wappen.js?v=cd9ad9cb06"></script>
 <script src="daten.js?v=1b00168acd"></script>
-<script src="spiel.js?v=99a1db8234"></script>
+<script src="spiel.js?v=d3ccb9c048"></script>
 </body></html>

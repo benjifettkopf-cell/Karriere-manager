@@ -415,7 +415,8 @@ function fillLine(ci){const c=S.C[ci],F=FORM[c.form],out=[];c.line.length=F.leng
 // ---------- Spiel-Engine ----------
 function benchOf(ci){const line=new Set(S.C[ci].line);return squad(ci).filter(p=>avail(p)&&!line.has(p.id)).sort((a,b)=>b.ovr-a.ovr).slice(0,9).map(p=>p.id)}
 function team(ci,home,light){const c=S.C[ci];return{ci,home,slots:FORM[c.form].map(s=>s[0]),sd:FORM[c.form].map((s,i)=>DSIDE[slotD(c.form,i)]||''),on:c.line.slice(0,11).map(x=>x??null),bench:light?[]:benchOf(ci),used:[],subs:0,ment:c.ment-2,press:c.press-1,tac:tacOf(c),pi:c.pi||[]}}
-function newMatch(f){const M={f,auto:1,t:[team(f.h,f.nt?0:1),team(f.a,0)],min:0,g:[0,0],sh:[0,0],sot:[0,0],ps:[0,0],ev:[],rt:{},yc:{}};M.t.forEach(T=>T.on.forEach(id=>{if(id!=null)M.rt[id]=6}));return M}
+function oppScout(f){if(!S||f.h!==S.uc&&f.a!==S.uc)return;const o=f.h===S.uc?f.a:f.h;if(o==null||o<0||!S.C[o])return;S.kn=S.kn||{};squad(o).forEach(p=>{S.kn[p.id]=100})}
+function newMatch(f){oppScout(f);const M={f,auto:1,t:[team(f.h,f.nt?0:1),team(f.a,0)],min:0,g:[0,0],sh:[0,0],sot:[0,0],ps:[0,0],ev:[],rt:{},yc:{}};M.t.forEach(T=>T.on.forEach(id=>{if(id!=null)M.rt[id]=6}));return M}
 function rate(T){let d=0,m=0,a=0,wd=0,wm=0,wa=0,ivs=0,ivn=0,mid=0,mn=0;const tc=T.tac||TACD,pi=T.pi||[],wf=[1.1,1,0.92][tc.width],ww=[0.85,1,1.15][tc.width];T.slots.forEach((sp,i)=>{const w0=W[sp],q=pi[i]||0,wide=sp==='FL'||sp==='AV',w=[w0[0]*(1-0.3*q),w0[1],w0[2]*(1+0.3*q)*(wide?ww:['ZM','OM','ST'].includes(sp)?wf:1)];wd+=w[0];wm+=w[1];wa+=w[2];const id=T.on[i];if(id==null)return;const e=eff(S.P[id],sp)*sideF(S.P[id],(T.sd||[])[i]);d+=w[0]*e;m+=w[1]*e;a+=w[2]*e;if(sp==='IV'){ivs+=e;ivn++}if(['DM','ZM','OM'].includes(sp)){mid+=e;mn++}});
  const iq=ivn?ivs/ivn:60,mq=cl(((mn?mid/mn:60)-65)/10,-1,1),tf={d:[1.03,1,0.97][tc.line]*(tc.trap?(iq>=72?1.03:iq>=64?1:0.96):1)*[1.02,1,0.97][tc.tempo]*[0.98,1,1.03][tc.hard]*(tc.mark?1.02:1),m:[0.98,1,1.03][tc.line]*[1+0.03*mq,1,0.97][tc.build],a:[1,1,1.03][tc.build]*[0.97,1,1.04][tc.tempo]*(tc.ctr?(T.ment<0?1.05:0.98):1)};
  const h=(T.home?1.03:1)*(T.ci===S.uc?1+((S.chem??60)-60)*0.0015:1),tb=T.ci===S.uc?S.train.focus:'';
@@ -495,7 +496,7 @@ function doSub(M,s,i,inId){const T=M.t[s],out=T.on[i];T.on[i]=inId;T.bench=T.ben
  ev(M,s,'sub',`Wechsel bei ${S.C[T.ci].s}: ${nm(inId)} kommt für ${out!=null?nm(out):'–'}.`)}
 function aiSub(M,s){const T=M.t[s],o=onField(T).filter(x=>x.sp!=='TW').sort((a,b)=>S.P[a.id].fit-S.P[b.id].fit)[0];if(!o||(S.P[o.id].fit>72&&R()<0.6))return;
  const b=bestBench(T,o.sp);if(b!=null&&eff(S.P[b],o.sp)>eff(S.P[o.id],o.sp)*0.92)doSub(M,s,o.i,b)}
-function fastSim(f){const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={f,t:[A,B],g:[0,0],ev:[],rt:{},fast:1},r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);
+function fastSim(f){oppScout(f);const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={f,t:[A,B],g:[0,0],ev:[],rt:{},fast:1},r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);
  [A,B].forEach((T,s)=>{const of=onField(T);of.forEach(o=>{M.rt[o.id]=6.2;const p=S.P[o.id];p.fit=Math.max(15,p.fit-(22+R()*10)*(1+0.25*T.press)*tfit(T)*(p.age>30?1.1:1))});
   const n=Math.round(18.6*tgo(A,B)*(s?1-sh:sh)*(0.75+R()*0.5)),conv=cl(0.099*(r[s].a/r[1-s].d)**2.5,0.035,0.3);
   for(let k=0;k<n;k++)if(R()<conv){M.g[s]++;const o=wpick(of,o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(o){S.P[o.id].st.g++;M.rt[o.id]+=1;let at='';if(R()<0.75){const a=wpick(of.filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(o.id)}${at}`,p:o.id})}}
@@ -1380,7 +1381,7 @@ const SCN=['Kurt Albers','Jens Roloff','Miguel Sanz','Pieter de Groot','Luca Fer
 function scInit(){if(!S.sco){const h=CO[lgOf(S.uc).co].id;S.sco=[{n:pick(SCN),q:2,reg:h,wage:scWage(2)}]}if(!S.sl)S.sl=[];if(!S.kn)S.kn={};if(!S.scp)scPool()}
 const scWage=q=>Math.round(Math.max(3e4,scl()*0.0018*q*q)/5e3)*5e3;
 function scPool(){const used=new Set((S.sco||[]).map(s=>s.n));S.scp=[...SCN].filter(n=>!used.has(n)).sort(()=>R()-.5).slice(0,4).map(n=>{const q=ri(1,5);return{n,q,wage:scWage(q)}})}
-function kn(p){if(p.club===S.uc)return 100;const k=S.kn&&S.kn[p.id];if(k!=null)return k;const f=Math.max(0,(p.ovr-70)*5);if(p.club<0)return Math.min(100,25+f);const L=S.C[p.club].lg;return Math.min(100,(L===S.C[S.uc].lg?55:S.L[L].co===lgOf(S.uc).co?35:15)+f)}
+function kn(p){if(p.club===S.uc)return 100;const k=S.kn&&S.kn[p.id];if(k!=null)return k;const f=Math.max(0,(p.ovr-70)*5);if(p.club<0)return Math.min(100,25+f);const L=S.C[p.club].lg;return Math.min(100,(L===S.C[S.uc].lg?80:S.L[L].co===lgOf(S.uc).co?35:15)+f)}
 function ovR(p){const k=kn(p);if(k>=100)return[p.ovr,p.ovr];const w=Math.max(1,Math.round((100-k)/12)),off=((+p.id*7919)%(2*w+1))-w,c=p.ovr+Math.round(off/2);return[Math.max(30,c-w),Math.min(99,c+w)]}
 const ovS=p=>{const[a,b]=ovR(p);return a===b?String(a):a+'–'+b};
 const ovM=p=>{const[a,b]=ovR(p);return(a+b)/2};
@@ -1440,7 +1441,7 @@ const potStars=p=>starsOf(p.pot);
 function potR(p){const k=kn(p);if(k>=100)return[p.pot,p.pot];const w=Math.max(2,Math.round((100-k)/7)),off=((+p.id*104729)%(2*w+1))-w,c=p.pot+Math.round(off/2),lo=Math.max(ovR(p)[0],c-w);return[lo,Math.max(lo,Math.min(99,c+w))]}
 const potM=p=>{const[a,b]=potR(p);return Math.round((a+b)/2)};
 const stTx=v=>String(v).replace('.',',');
-function potShow(p,big){if(potKnown(p))return `<span class=stars>${starHTML(p.pot)}</span>`;const[a,b]=potR(p),x=starsOf(a),y=starsOf(b);return `<span class="stars stx" title="geschätzt">${starHTML(potM(p))}</span>${big?`<small class=stxr>geschätzt ${x===y?stTx(x):stTx(x)+'–'+stTx(y)} ★</small>`:'<small class=stxq>?</small>'}`}
+function potShow(p,big){if(potKnown(p))return `<span class=stars>${starHTML(p.pot)}</span>`;return big?'<small class=stxr>Talent unbekannt</small>':''}
 let NAL=null;const naList=()=>NAL||(NAL=[...new Set(Object.values(S.P).map(p=>p.na).filter(Boolean))].sort());
 function willGap(p){const c=S.C[S.uc],mr=S.mr??cl(c.rep-30,20,60),me=c.rep+(mr-50)/10,q=p.ovr-base(c.rep);
  if(q>9)return 99;if(p.club===-1){const lf=lngFit(p,S.uc),co=CO[lgOf(S.uc).co],fo=p.na&&p.na!==co.id;return -2+Math.max(0,q)*0.5+(lf===2?-1:lf===1?1:4)+(fo&&co.m<0.25?1.5:0)+(fo&&p.age<=25&&q>2?1:0)}
@@ -1457,7 +1458,7 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
   if(F.na&&p.na!==F.na)return false;
   if(amin!=null&&p.age<amin||amax!=null&&p.age>amax)return false;
   const o=ovM(p);if(smin!=null&&o<smin||smax!=null&&o>smax)return false;
-  if(tal!=null&&starsOf(potKnown(p)?p.pot:potM(p))<tal)return false;
+  if(tal!=null&&!(potKnown(p)&&starsOf(p.pot)>=tal))return false;
   const v=val(p);if(vmin!=null&&v<vmin*1e6||vmax!=null&&v>vmax*1e6)return false;
   if(gmax!=null&&p.wage>gmax*1e6)return false;
   if(F.vs==='aus'&&!(p.club>=0&&p.con<=1))return false;if(F.vs==='lang'&&!(p.con>=3))return false;
@@ -1465,7 +1466,7 @@ function vMarkt0(){const F=U.mf||(U.mf={...MFD}),q=U.mq.trim().toLowerCase(),lg=
   if(F.fit&&(p.inj||p.sus))return false;if(F.lng&&lngFit(p,S.uc)<2)return false;if(F.real&&!realOK(p))return false;
   if(F.stamm&&!(p.club>=0&&!S.C[p.club].line.includes(p.id)))return false;
   return true});
- all.sort({ovr:(a,b)=>ovM(b)-ovM(a),val:(a,b)=>val(a)-val(b),age:(a,b)=>a.age-b.age,pot:(a,b)=>(potKnown(b)?b.pot:potM(b))-(potKnown(a)?a.pot:potM(a)),wage:(a,b)=>a.wage-b.wage}[U.msort]);const n=all.length;all=all.slice(0,60);
+ all.sort({ovr:(a,b)=>ovM(b)-ovM(a),val:(a,b)=>val(a)-val(b),age:(a,b)=>a.age-b.age,pot:(a,b)=>(potKnown(b)?b.pot:0)-(potKnown(a)?a.pot:0),wage:(a,b)=>a.wage-b.wage}[U.msort]);const n=all.length;all=all.slice(0,60);
  const mine=squad(S.uc).filter(p=>p.lst),sel=(k,opts)=>`<select data-ch=${k} aria-label="${k}">${opts.map(([v,l])=>`<option value="${v}"${U[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
  const fs=(k,opts)=>`<select data-ch=mf data-k=${k}>${opts.map(([v,l])=>`<option value="${v}"${String(F[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select>`,
   fn=(k,ph,mn,mx,st=1)=>`<input type=text inputmode=decimal autocomplete=off data-ch=mf data-k=${k} placeholder="${ph}" value="${esc(F[k])}">`,

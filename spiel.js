@@ -212,7 +212,7 @@ function ddActive(){return !!(S&&S.dd&&S.dd.e===S.ev&&S.dd.s===S.season&&S.dd.h<
 function ddLog(t,x){S.dd.log.unshift([t,x]);S.dd.log.length=Math.min(S.dd.log.length,60)}
 function ddInit(){if(!isDD()||(S.dd&&S.dd.e===S.ev&&S.dd.s===S.season))return;S.dd={e:S.ev,s:S.season,h:9,log:[],n:0,mine:[]};ddLog('09:00','📺 Deadline Day! Bis 18 Uhr sind noch Transfers möglich. Die Gerüchteküche brodelt.');msg('Deadline Day','Heute ist der letzte Tag des Transferfensters. Um 18 Uhr ist Schluss. Im Büro läuft die Uhr – Stunde für Stunde kommen Transfers, Last-Minute-Angebote und Schnäppchen. Ab 16 Uhr können Deals platzen, wenn die Unterlagen zu spät bei der Liga ankommen.','news');save()}
 function ddFail(){if(!ddActive()||S.dd.h<16)return false;return R()<(S.dd.h-15)*0.12}
-const rFee=x=>x<1e6?Math.max(1e4,Math.round(x/1e4)*1e4):Math.round(x/1e5)*1e5;
+const rFee=x=>x<1e4?Math.max(1e3,Math.round(x/1e3)*1e3):x<1e6?Math.round(x/1e4)*1e4:Math.round(x/1e5)*1e5;
 function ddRumor(t){const c=S.C[S.uc],co=lgOf(S.uc).co,ps=Object.values(S.P).filter(p=>p.club>=0&&p.club!==S.uc&&S.C[p.club].par==null&&lgOf(p.club).co===co&&p.ovr>=base(c.rep)-2);if(!ps.length)return;const p=pick(ps),b0=S.C.map((x,i)=>i).filter(i=>i!==p.club&&i!==S.uc&&S.C[i].par==null&&S.C[i].rep>=S.C[p.club].rep&&S.C[i].rep<=S.C[p.club].rep+15);if(!b0.length)return;const bh=b0.filter(i=>lgOf(i).co===co),bs=bh.length&&R()<0.7?bh:b0;
  ddLog(t,pick([`🗞️ Gerücht: ${S.C[pick(bs)].n} soll an ${p.n} (${cn(p.club)}) dran sein.`,`🗞️ ${p.n} wurde am Flughafen gesichtet – wechselt er noch?`,`🗞️ Berater von ${p.n} in Gesprächen mit ${S.C[pick(bs)].n}.`,`🗞️ ${cn(p.club)} lehnt angeblich ein Angebot für ${p.n} ab.`]))}
 function ddHour(){if(!ddActive())return;const D=S.dd;D.h++;const t=hh(D.h),n0=D.n;
@@ -816,22 +816,22 @@ function bidInt(p,ci){const x=S.C[ci];if(ci===S.uc||x.par!=null||ci===uc2())retu
  const sq=squad(ci),atPos=sq.filter(o=>o.pos===p.pos).sort((a,b)=>b.ovr-a.ovr);let v=1-Math.abs(q-3)/10;if(atPos.length<2||(atPos[1]&&atPos[1].ovr<p.ovr))v+=0.25;if(atPos[0]&&atPos[0].ovr<p.ovr)v+=0.2;
  if(p.age>=31)v-=0.25+(p.age-31)*0.08;if(p.age<=23&&p.pot>p.ovr+5)v+=0.15;v+=((p.id*31+ci*17)%100)/100*0.3-0.15;return cl(v,0,1.3)}
 function bidMax(p,ci,I){const x=S.C[ci],top=squad(ci).reduce((m,o)=>Math.max(m,val(o)),0);return Math.max(0,Math.min(x.bal*0.75,top*1.4,val(p)*(0.7+I*0.45)))}
-function offerTargets(p,lg,ask){const out=[];ask=ask||val(p);S.C.forEach((x,ci)=>{if(lg!==''&&x.lg!==+lg)return;if(!S.L[x.lg].clubs.includes(ci))return;const I=bidInt(p,ci);if(I<=0.25)return;const mx=bidMax(p,ci,I);if(mx<ask*0.6)return;out.push([ci,I,I*Math.min(1,mx/ask)])});return out.sort((a,b)=>b[2]-a[2]).slice(0,lg===''?20:15)}
+function offerTargets(p,lg,ask){const out=[];ask=ask||val(p);S.C.forEach((x,ci)=>{if(lg!==''&&x.lg!==+lg)return;if(!S.L[x.lg].clubs.includes(ci))return;const I=bidInt(p,ci);if(I<=0.45)return;const mx=bidMax(p,ci,I);if(mx<=0||mx<ask*0.85)return;out.push([ci,I,I*Math.min(1,mx/ask)])});return out.sort((a,b)=>b[2]-a[2]).slice(0,lg===''?20:15)}
 const ofKey=()=>S.season+'-'+(evDate(S.ev).getMonth()<5?'w':'s');
+function sugPrice(p,lg){const T=offerTargets(p,lg,1);if(!T.length)return 0;const m=T.slice(0,6).map(([ci,I])=>bidMax(p,ci,I)).sort((a,b)=>a-b);return rFee(m[Math.floor(m.length/2)]*0.92)}
 function offerTo(pid,ci,ask){const p=S.P[pid],I=bidInt(p,ci),mx=bidMax(p,ci,I),O=(U.ofr=U.ofr||{})[pid]=(U.ofr[pid]||{});
- if(mx<1e4||ask>mx/0.6){O[ci]={st:'no',why:mx<1e4?'Kein Interesse':'Zu teuer'};return}
- if(I<0.45&&R()<0.4){O[ci]={st:'no',why:'Kein Interesse'};return}
- const fee=Math.round(Math.min(ask,mx*(0.82+R()*0.15))/1e4)*1e4;O[ci]={st:'bid',fee,mx,r:0,msg:fee<ask?'Unter deiner Forderung':''}}
+ if(mx<=0||I<=0.45){O[ci]={st:'no',why:'Kein Interesse'};return}if(ask>mx*1.15){O[ci]={st:'no',why:'Zu teuer'};return}
+ const fee=rFee(Math.min(ask,mx*(0.9+R()*0.1)));O[ci]={st:'bid',fee,mx,r:0,msg:fee<ask?'Unter deiner Forderung':''}}
 function offerMore(pid,ci){const O=U.ofr[pid][ci],ask=Math.round(O.fee*1.12/1e4)*1e4;O.r++;
  if(ask<=O.mx){O.fee=ask;O.msg='Der Verein erhöht sein Angebot.'}else if(R()<0.35+O.r*0.2){O.st='no';O.why='Verhandlungen abgebrochen'}else{O.fee=Math.round(O.mx/1e4)*1e4;O.msg='Das ist das letzte Angebot.';O.last=1}}
 function offerSell(pid,ci){const p=S.P[pid],O=U.ofr[pid][ci],b=S.C[ci],c=S.C[S.uc];if(!winOpen())return say('Das Transferfenster ist geschlossen.');if(newSign(p))return say('Neu verpflichtete Spieler kannst du erst im nächsten Transferfenster verkaufen. Verleihen geht sofort.');
  const gap=S.C[p.club].rep-b.rep,wl=gap<=5?1:cl(1-(gap-5)/15,0,1)+(p.mor<45?0.3:0);if(R()>wl){O.st='no';O.why=`${p.n} will nicht zu ${b.n} wechseln`;return}
  const sot=soCut(p,O.fee)+brokeN(p);clrCon(p);c.bal+=O.fee;S.fin.sales+=O.fee;b.bal-=O.fee;const j=c.line.indexOf(p.id);if(j>=0)c.line[j]=null;setClub(p,ci);p.lst=0;p.con=ri(2,5);p.wage=wageFor(p);
  msg('Spieler verkauft',`${p.n} wechselt für ${fm(O.fee)} zu ${b.n}.${sot}`);U.ofr[pid]={};closeSheet();save();render()}
-function sheetOffer(pid){const p=S.P[pid];if(!p||p.club!==S.uc)return;const lg=U.ofl??'',ask=U.ofa?.[pid]??Math.round(val(p)/1e5)/10,T=offerTargets(p,lg,(parseFloat(String(ask).replace(',','.'))||0)*1e6),O=(U.ofr||{})[pid]||{};
+function sheetOffer(pid){const p=S.P[pid];if(!p||p.club!==S.uc)return;const lg=U.ofl??'',sug=sugPrice(p,lg),ask=U.ofa?.[pid]??fmIn(sug),T=offerTargets(p,lg,pNum(ask)*MU()),O=(U.ofr||{})[pid]||{};
  let h=`<h2>${esc(p.n)} anbieten</h2><p class=mu>Marktwert ${fm(val(p))} · ${p.age} J. · ${dpOf(p)} · Stärke ${p.ovr}</p>${newSign(p)?'<p class=t-w>Neu verpflichtet: Diesen Spieler kannst du erst im nächsten Transferfenster verkaufen. Verleihen geht sofort.</p>':''}${winOpen()?'':'<p class=t-w>Das Transferfenster ist geschlossen. Du kannst schon anbieten, aber erst im Fenster verkaufen.</p>'}
- <div class=mfg><label>Preis (Mio. €)<input type=text inputmode=decimal id=ofa value="${ask}" data-ch=ofa data-id=${pid}></label><label>Liga${lgSelect('ofl',lg,`<option value=""${lg===''?' selected':''}>Alle Ligen (beste Interessenten)</option>`)}</label></div>
- ${T.length?`<button class=btn style="width:100%;margin:10px 0" data-act=ofall data-id=${pid}>An alle ${T.length} anbieten</button>`:''}<div class=list>`;
+ <div class=mfg><label>Preis (${MUL()})<input type=text inputmode=decimal autocomplete=off id=ofa value="${ask}" data-ch=ofa data-id=${pid}></label><label>Liga${lgSelect('ofl',lg,`<option value=""${lg===''?' selected':''}>Alle Ligen (beste Interessenten)</option>`)}</label></div>
+ ${sug?`<p class=mu style="margin:6px 0 0">💡 Realistischer Preis: <b>${fm(sug)}</b> – das zahlen die Interessenten ungefähr.</p>`:''}${T.length?`<button class=btn style="width:100%;margin:10px 0" data-act=ofall data-id=${pid}>An alle ${T.length} anbieten</button>`:''}<div class=list>`;
  h+=T.length?T.map(([ci,I])=>{const o=O[ci],x=S.C[ci];return `<div class=ofr><span class=ofc>${crest(ci)}<span><b>${esc(x.n)}</b><small>${esc(S.L[x.lg].n)} · ${I>1?'Sehr interessiert':I>0.7?'Interessiert':'Vielleicht'}</small></span></span>
   ${!o?`<button class="btn s" data-act=ofone data-id=${pid} data-v=${ci}>Anbieten</button>`:o.st==='no'?`<small class=t-r>${esc(o.why)}</small>`:`<span class=ofb><b>${fm(o.fee)}</b>${o.msg?`<small>${o.msg}</small>`:''}<span><button class="btn s" data-act=ofacc data-id=${pid} data-v=${ci} ${winOpen()?'':'disabled'}>Annehmen</button>${o.last?'':`<button class="btn s" data-act=ofmore data-id=${pid} data-v=${ci}>Mehr fordern</button>`}</span></span>`}</div>`}).join(''):'<p class=mu>In dieser Liga gibt es keinen Verein, der Interesse hat und sich den Preis leisten kann. Versuch eine andere Liga oder einen niedrigeren Preis.</p>';
  openSheet(h+`</div><p class=mu>Interessenten hängen von Stärke, Alter und Bedarf auf der Position ab. Ist der Preis zu hoch, winken Vereine ab. Mit „Mehr fordern“ verlangst du 12 % mehr – irgendwann brechen sie ab.</p>`)}
@@ -1706,8 +1706,8 @@ document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.
  case 'rep':{const x=(U.fxr||[])[+v];if(x)sheetRep(x);break}
  case 'mii':moveII(id);save();render();break;
  case 'ofr':sheetOffer(id);break;
- case 'ofone':{const a=(parseFloat(String($('#ofa').value).replace(',','.'))||0)*1e6;offerTo(id,+v,a);sheetOffer(id);break}
- case 'ofall':{const a=(parseFloat(String($('#ofa').value).replace(',','.'))||0)*1e6,p=S.P[id];offerTargets(p,U.ofl??'',a).forEach(([ci])=>{if(!((U.ofr||{})[id]||{})[ci])offerTo(id,ci,a)});sheetOffer(id);break}
+ case 'ofone':{const a=pNum($('#ofa').value)*MU();offerTo(id,+v,a);sheetOffer(id);break}
+ case 'ofall':{const a=pNum($('#ofa').value)*MU(),p=S.P[id];offerTargets(p,U.ofl??'',a).forEach(([ci])=>{if(!((U.ofr||{})[id]||{})[ci])offerTo(id,ci,a)});sheetOffer(id);break}
  case 'ofmore':offerMore(id,+v);sheetOffer(id);break;
  case 'ofacc':offerSell(id,+v);if(S.P[id].club===S.uc)sheetOffer(id);break;
  case 'mfo':U.mfo=!U.mfo;render();break;case 'mfr':U.mf={...MFD};U.mpos='';U.mlg='';U.mq='';render();break;

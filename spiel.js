@@ -579,7 +579,7 @@ function postEvent(e,fx){S.dn=null;const k=S.cal[e].e,playing=new Set();fx.forEa
  if(uf&&!uf.cp){const tv=((c.rep-45)**2*1000+2e5)*34*m/L.fx.length;F.tv+=tv;inc+=tv}
  {const sp=S.spo?S.spo.b/NE:0,me=merchYear()/NE;F.spon+=sp;F.merch=(F.merch||0)+me;inc+=sp+me}
  if(uf&&uf.h===S.uc&&!uf.nt){const bp=BP(S.uc),pos=posOf(S.uc),fac=cl(0.5+c.rep/220+(L.clubs.length/2-pos)*0.01+(uf.cp?0.15:0),0.3,1)*cl(1.25-0.5*S.price/bp,0.3,1.15)*MPF[S.mp||'Normal'][1]*fanF(),cap=effCap(),att=Math.round(Math.min(cap,cap*fac));S.att=att;const t=att*(S.price*(uf.cp?1.4:1)+6)+vipGame();F.tix+=t;inc+=t}
- const wb=(squad(S.uc).reduce((s,p)=>s+p.wage,0)+(uc2()!=null?squad(uc2()).reduce((s,p)=>s+p.wage,0):0))/NE,ops=(c.cap*3+15e4)*34*cl(mm(S.uc),0.004,1)**0.8/NE+upkYear()/NE+scYear()/NE;const adm=Math.max(0,inc-200e6/NE)*0.25;F.adm=(F.adm||0)+adm;F.wages+=wb;F.ops+=ops;c.bal+=inc-wb-ops-adm;krStep();
+ const wb=(squad(S.uc).reduce((s,p)=>s+p.wage,0)+(S.YT||[]).reduce((s,y)=>s+(y.w||0),0)+(uc2()!=null?squad(uc2()).reduce((s,p)=>s+p.wage,0):0))/NE,ops=(c.cap*3+15e4)*34*cl(mm(S.uc),0.004,1)**0.8/NE+upkYear()/NE+scYear()/NE;const adm=Math.max(0,inc-200e6/NE)*0.25;F.adm=(F.adm||0)+adm;F.wages+=wb;F.ops+=ops;c.bal+=inc-wb-ops-adm;krStep();
  recMatch(uf); S.C.forEach((x,i)=>{if(i!==S.uc)x.bal+=x.rep*1.4e4*34/NE*mm(i)});
  if(uf){const s=uf.h===S.uc?0:1,gf=s?uf.ag:uf.hg,ga=s?uf.hg:uf.ag,opp=S.C[s?uf.h:uf.a],diff=(opp.rep-c.rep)/10;let d=((gf>ga?3:gf<ga?0:1)-cl(1.35-diff*0.6,0.6,2.2))*1.0;if(uf.cp)d*=0.6;if(uf.ko&&uf.w===S.uc)d+=1.5;if(uf.q)d*=0.8;S.board.conf+=d<0?d*DIFM():d;
   if(!uf.cp&&c.t.p>=6){const pos=posOf(S.uc);if(pos>S.board.tgt.pos+1)S.board.conf-=Math.min(0.8,0.15*(pos-S.board.tgt.pos-1));else if(pos<=S.board.tgt.pos)S.board.conf+=0.4}}
@@ -1387,18 +1387,48 @@ function lgSelect(k,val,extra){return `<select data-ch=${k} aria-label="Wettbewe
 // ===== Jugend (U19) & Statistik =====
 function ytNew(age){const c=S.C[S.uc],yo=(S.fac||{yo:3}).yo,na=R()<0.85?CO[lgOf(S.uc).co].id:pick(FOREIGN),ovr=cl(Math.round(base(c.rep)-17+(yo-3)*2+(R()+R()+R()-1.5)*9-(18-age)*1.5),20,80),gem=R()<0.05+0.02*yo,pot=cl(gem?ovr+ri(28,42):ovr+ri(10,26)+(yo-3)*2,ovr+5,93);
  S.ytn=(S.ytn||0)+1;return{id:'y'+S.ytn,n:genName(na),na,age,pos:pick(['TW','IV','IV','AV','AV','DM','ZM','ZM','OM','FL','FL','ST','ST']),ovr,pot,chr:pick(Object.keys(CHR))}}
-function ytGenC(ci,age){const c=S.C[ci],yo=cl(1+Math.round(c.rep/25),1,5),co=CO[lgOf(ci).co],na=R()<0.8?co.id:pick(FOREIGN),ovr=cl(Math.round(base(c.rep)-17-Math.max(0,base(c.rep)-60)*0.3+(yo-3)+(R()+R()+R()-1.5)*7-(18-age)*2.5),20,72),gem=R()<0.03+0.01*yo,pot=cl(gem?ovr+ri(26,38):ovr+ri(9,24)+(yo-3),ovr+5,92);
+function ytGenC(ci,age){const c=S.C[ci],yo=cl(1+Math.round(c.rep/25),1,5),co=CO[lgOf(ci).co],na=R()<0.8?co.id:pick(FOREIGN),ovr=cl(Math.round(base(c.rep)-17-Math.max(0,base(c.rep)-60)*0.3+(yo-3)+(R()+R()+R()-1.5)*7-(18-age)*2.5),20,72),t=R(),pot=cl(ovr+(t<0.18?ri(4,10):t<0.80?ri(10,20):t<0.96+0.005*(5-yo)?ri(20,29):ri(29,38))+(yo-3),ovr+4,92);
  S.ytn=(S.ytn||0)+1;return{id:'y'+S.ytn,n:genName(na),na,age,pos:pick(['TW','IV','IV','AV','AV','DM','ZM','ZM','OM','FL','FL','ST','ST']),ovr,pot,chr:pick(Object.keys(CHR))}}
 function ytOf(ci){if(ci===S.uc){ytInit();return S.YT}S.YO=S.YO||{};if(!S.YO[ci]){const n=cl(7+Math.round(S.C[ci].rep/20),7,12);S.YO[ci]=Array.from({length:n},()=>ytGenC(ci,ri(15,18)))}return S.YO[ci]}
 function ytSeasonO(){if(!S.YO)return;for(const ci in S.YO){const a=S.YO[ci].filter(y=>y.age<18);a.forEach(y=>{y.age++;y.ovr=Math.min(y.pot,y.ovr+ri(2,6))});const n=ri(2,4);for(let k=0;k<n;k++)a.push(ytGenC(+ci,ri(15,16)));S.YO[ci]=a}}
 const yR=y=>{const w=3,o=((parseInt(y.id.slice(1))*7919)%(2*w+1))-w,c=y.ovr+Math.round(o/2);return[Math.max(20,c-w),c+w]};
 const yPotE=y=>y.pot+((parseInt(y.id.slice(1))*104729)%9)-4;
 const yFee=(ci,y)=>rFee(Math.max(2e3,Math.pow(Math.max(0,y.pot-50),2)*150*(0.5+S.C[ci].rep/50)));
-function ytRec(ci,id){const L=ytOf(ci),y=L.find(x=>x.id===id),c=S.C[S.uc],say=t=>{const r=document.getElementById('yres');if(r)r.innerHTML=t};if(!y)return;
- if(S.YT&&S.YT.length>=20)return say('Deine U19 ist voll (20 Spieler). Zieh erst jemanden hoch oder entlasse einen.');
- if(base(c.rep)<base(S.C[ci].rep)-8)return say(`<b class=t-r>${esc(y.n)} will nicht wechseln.</b> ${esc(S.C[ci].n)} ist ihm eine Nummer zu groß als Absprung.`);
- const fee=yFee(ci,y);if(c.bal<fee)return say(`<b class=t-r>Zu wenig Geld.</b> Die Ausbildungsentschädigung beträgt ${fm(fee)}.`);
- c.bal-=fee;S.fin.buys+=fee;S.YO[ci]=L.filter(x=>x!==y);ytInit();S.YT.push(y);msg('Jugendtalent verpflichtet',`${y.n} (${dpOf(y)}, ${y.age} J.) wechselt von der U19 von ${S.C[ci].n} in deine U19. Ausbildungsentschädigung: ${fm(fee)}.`,'news');save();render();sheetTeam(ci,'u19');say(`<b class=t-g>${esc(y.n)} ist jetzt in deiner U19!</b>`)}
+const ytTop=(ci,y)=>{const L=ytOf(ci);return L.length&&L.reduce((m,x)=>x.pot>m.pot?x:m,L[0])===y};
+const yAsk=(ci,y)=>rFee(yFee(ci,y)*(ytTop(ci,y)?1.6:1));
+function yExpW(y,d){const t={id:0,ovr:y.ovr,pot:y.pot,age:y.age,pos:y.pos,club:S.uc,na:y.na},w=wageFor(t,S.uc);return d==='u19'?Math.max(1e3,Math.round(w*0.15/1e3)*1e3):Math.max(2e3,Math.round(w*0.5/1e3)*1e3)}
+function yChance(ci,y,d,w){const gap=base(S.C[ci].rep)-base(S.C[S.uc].rep);if(gap>15)return 0;const avg=tEst(S.uc).lo/11,ex=yExpW(y,d),
+ f=cl((w/ex-1)*0.5,-0.5,0.3),ps=d==='a'?(y.ovr>=avg-5?0.2:y.ovr>=avg-12?0.08:-0.05):d==='ii'?0.05:(y.age>=18?-0.1:0),tal=0.06*Math.max(0,starsOf(y.pot)-2);
+ return cl(0.72-Math.max(gap,-5)*0.03+f+ps-tal,0.03,0.95)}
+function ytRec(ci,id){const y=ytOf(ci).find(x=>x.id===id);if(!y)return;const ii=uc2(),ask=yAsk(ci,y),d0=y.age>=18?'a':'u19',u=MU(),
+ ic=yChance(ci,y,d0,yExpW(y,d0)),it=ic===0?'<b class=t-r>keins – der Verein ist eine Nummer zu groß</b>':ic<0.3?'<b class=t-r>gering</b>':ic<0.6?'<b style="color:var(--wa)">mittel</b>':'<b class=t-g>hoch</b>';
+ openSheet(`<h2>Angebot an ${esc(y.n)}</h2><p class=mu>${dpOf(y)} · ${y.age} J. · ${esc(y.na)} · U19 von ${esc(S.C[ci].n)} · Stärke ${yR(y).join('–')} · ${starHTML(yPotE(y))}</p>
+ <p>Interesse an deinem Verein: ${it}${ytTop(ci,y)?'<br><small class=mu>Größtes Talent des Vereins – der Verein will ihn eigentlich nicht abgeben.</small>':''}</p>
+ <label class=fl>Wohin soll er kommen?<select id=yd>${y.age<=18?'<option value=u19>In deine U19</option>':''}${ii!=null?'<option value=ii>In die II. Mannschaft (Profivertrag)</option>':''}<option value=a>In die 1. Mannschaft (Profivertrag)</option></select></label>
+ <label class=fl>Gehalt pro Jahr (${MUL()})<input id=yw inputmode=decimal value="${fmIn(yExpW(y,d0))}"></label>
+ <p class=mu id=ywh>Erwartet etwa ${fm(yExpW(y,'u19'))} in der U19, ${fm(yExpW(y,'a'))} mit Profivertrag. Mehr Gehalt und echte Perspektive (Profikader, wenn er gut genug ist) erhöhen die Chance.</p>
+ <label class=fl>Ausbildungsentschädigung an ${esc(S.C[ci].n)} (${MUL()})<input id=yf inputmode=decimal value="${fmIn(ask)}"></label>
+ <p class=mu>Der Verein verlangt ${fm(ask)}. Weniger bieten ist möglich, aber riskant.</p>
+ <p id=yres class=res></p><button class="btn" style="width:100%" data-act=yoff data-ci=${ci} data-v=${y.id}>Angebot abgeben</button>
+ <button class="btn s" style="width:100%;margin-top:8px" data-act=tsq data-ci=${ci} data-v=u19>Zurück</button>`)}
+function yOffer(ci,id){const y=ytOf(ci).find(x=>x.id===id),c=S.C[S.uc],say=t=>{const r=document.getElementById('yres');if(r)r.innerHTML=t};if(!y)return;
+ const d=(document.getElementById('yd')||{}).value||'u19',u=MU(),w=Math.round(pNum((document.getElementById('yw')||{}).value)*u),fee=Math.round(pNum((document.getElementById('yf')||{}).value)*u),ask=yAsk(ci,y);
+ if(!S.ytc||S.ytc.s!==S.season)S.ytc={s:S.season,n:0};
+ if(S.ytc.n>=4)return say('<b class=t-r>Diese Saison hast du schon 4 Jugendspieler von anderen Vereinen geholt.</b> Mehr geht erst nächste Saison.');
+ if(y.nope===S.season)return say(`<b class=t-r>${esc(y.n)} hat schon abgesagt.</b> Diese Saison will er nicht mehr verhandeln.`);
+ if(y.cnope===S.season)return say(`<b class=t-r>${esc(S.C[ci].n)} gibt ihn diese Saison nicht ab.</b>`);
+ if(base(S.C[ci].rep)-base(c.rep)>15)return say(`<b class=t-r>Kein Interesse.</b> ${esc(S.C[ci].n)} ist für ${esc(y.n)} eine ganz andere Liga – er wechselt nicht zu dir.`);
+ if(d==='u19'&&S.YT&&S.YT.length>=20)return say('Deine U19 ist voll (20 Spieler).');
+ if(d!=='u19'&&squad(d==='ii'?uc2():S.uc).length>=KMAX)return say('Der Kader ist voll.');
+ if(!(w>0))return say('Gib ein Gehalt ein.');if(c.bal<fee)return say(`<b class=t-r>Zu wenig Geld</b> für ${fm(fee)}.`);
+ if(fee<ask*0.75)return say(`<b class=t-r>${esc(S.C[ci].n)} lehnt ab.</b> Das Angebot ist viel zu niedrig – sie wollen ${fm(ask)}.`);
+ if(fee<ask&&R()<0.5)return say(`<b class=t-r>${esc(S.C[ci].n)} lehnt ab</b> und besteht auf ${fm(ask)}. Du kannst nachbessern.`);
+ if(ytTop(ci,y)&&fee<ask*1.4&&R()<0.35){y.cnope=S.season;save();return say(`<b class=t-r>${esc(S.C[ci].n)} blockt ab.</b> Ihr größtes Talent geben sie diese Saison nicht her.`)}
+ const ch=yChance(ci,y,d,w);if(R()>=ch){y.nope=S.season;save();return say(`<b class=t-r>${esc(y.n)} sagt ab.</b> ${pick(['Er will bei seinem Verein bleiben.','Er sieht bei dir keine Perspektive.','Seine Familie will nicht, dass er jetzt wechselt.','Er hat ein besseres Angebot.'])}`)}
+ c.bal-=fee;S.fin.buys+=fee;S.YO[ci]=ytOf(ci).filter(x=>x!==y);S.ytc.n++;let wo;
+ if(d==='u19'){ytInit();y.w=w;delete y.nope;delete y.cnope;S.YT.push(y);wo='deine U19'}
+ else{const tc=d==='ii'?uc2():S.uc,p=genP(y.pos,y.ovr,tc,y.age,y.na);Object.assign(p,{n:y.n,ovr:y.ovr,pot:y.pot,chr:y.chr,con:3,mor:85,join:S.season,wage:w});wo=d==='ii'?'die II. Mannschaft':'den Profikader'}
+ msg('Jugendtalent verpflichtet',`${y.n} (${dpOf(y)}, ${y.age} J.) wechselt von ${S.C[ci].n} in ${wo}. Ausbildungsentschädigung ${fm(fee)}, Gehalt ${fm(w)} pro Jahr.`,'news');save();render();sheetTeam(ci,'u19');say(`<b class=t-g>Zusage! ${esc(y.n)} kommt in ${wo}.</b>`)}
 function ytInit(){if(!S.YT){S.YT=[];const yo=(S.fac||{yo:3}).yo;for(let k=0;k<8+yo;k++)S.YT.push(ytNew(ri(15,18)))}}
 function ytStep(){ytInit();const tr=(S.fac||{tr:3}).tr;S.YT.forEach(y=>{if(y.ovr<y.pot&&R()<0.045*(0.85+0.075*tr)*(y.age<=17?1.2:1)){y.ovr++;if(y.ovr>=base(S.C[S.uc].rep)-6&&!y.hint){y.hint=1;msg('Jugendtrainer',`${y.n} (${dpOf(y)}, ${y.age} J.) macht in der U19 riesige Fortschritte und hat jetzt Stärke ${y.ovr}. Er könnte bald bei den Profis mithalten.`,'news')}}})}
 function ytSeason(){ytInit();ytSeasonO();const gone=S.YT.filter(y=>y.age>=18);S.YT=S.YT.filter(y=>y.age<18);S.YT.forEach(y=>y.age++);const yo=(S.fac||{yo:3}).yo,n=2+(yo>=3)+(yo>=5)+1,nw=[];for(let k=0;k<n;k++){const y=ytNew(ri(15,16));S.YT.push(y);nw.push(y)}
@@ -1804,7 +1834,7 @@ document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.
  case 'psave':{const p=S.P[id],g=k=>$('#pe-'+k).value;p.n=g('n').trim()||p.n;p.na=g('na').trim().toUpperCase().slice(0,4);{const d=g('pos');p.pos=gOf(d);p.dp=d;}p.age=cl(+g('age')||p.age,15,45);p.ovr=cl(+g('ovr')||p.ovr,30,99);p.pot=Math.max(p.ovr,cl(+g('pot')||p.pot,30,99));U.edp=null;save();render();sheetPlayer(id);break}
  case 'slot':sheetSlot(+b.dataset.i);break;
  case 'asg':{const L=S.C[S.uc].line,i=+b.dataset.i,j=L.indexOf(id);if(j>=0)L[j]=L[i]??null;L[i]=id;closeSheet();save();render();break}
- case 'iil':U.iil=+v;render();scrollTo(0,0);break;case 'tsq':sheetTeam(+b.dataset.ci,b.dataset.v);break;case 'srch':sheetSearch();break;case 'yrec':ytRec(+b.dataset.ci,v);break;case 'kbn':{const c=S.C[S.uc];bnClean();if(c.bn.length>=BMAX&&!c.bn.includes(id)){const w=c.bn.map(x=>S.P[x]).sort((a,b)=>a.ovr-b.ovr)[0];c.bn.splice(c.bn.indexOf(w.id),1);say2(w.n+' fliegt dafür aus dem Kader.')}closeSheet();benchPlace(id,null);break}case 'kout':closeSheet();benchOut(id);break;case 'fedit':{const c=S.C[S.uc];if(!U.fedit){c.cf=FORM[c.form].map(a=>a.slice());FORM.Eigene=c.cf;c.form='Eigene';U.fedit=1}else U.fedit=0;save();render();break}case 'auto':{const CI=AC();autoPick(CI);S.C[CI].bn=autoBench(CI);if(CI!==S.uc)S.C[CI].man=1;save();render();break}
+ case 'iil':U.iil=+v;render();scrollTo(0,0);break;case 'tsq':sheetTeam(+b.dataset.ci,b.dataset.v);break;case 'srch':sheetSearch();break;case 'yrec':ytRec(+b.dataset.ci,v);break;case 'yoff':yOffer(+b.dataset.ci,v);break;case 'kbn':{const c=S.C[S.uc];bnClean();if(c.bn.length>=BMAX&&!c.bn.includes(id)){const w=c.bn.map(x=>S.P[x]).sort((a,b)=>a.ovr-b.ovr)[0];c.bn.splice(c.bn.indexOf(w.id),1);say2(w.n+' fliegt dafür aus dem Kader.')}closeSheet();benchPlace(id,null);break}case 'kout':closeSheet();benchOut(id);break;case 'fedit':{const c=S.C[S.uc];if(!U.fedit){c.cf=FORM[c.form].map(a=>a.slice());FORM.Eigene=c.cf;c.form='Eigene';U.fedit=1}else U.fedit=0;save();render();break}case 'auto':{const CI=AC();autoPick(CI);S.C[CI].bn=autoBench(CI);if(CI!==S.uc)S.C[CI].man=1;save();render();break}
  case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'mtal':{const F=U.mf||(U.mf={...MFD});F.tal=String(F.tal)===String(v)?'':String(v);render();break}case 'sbok':closeSheet();render();break;case 'kv2':U.kt=v;if(v==='auf'){U.kv='auf'}render();break;case 'kvt':U.kv='tak';U.kt=v;render();scrollTo(0,0);break;case 'kvw':U.kvw=v;render();break;
  case 'ment':S.C[S.uc].ment=+v;save();render();break;
  case 'press':S.C[S.uc].press=+v;save();render();break;

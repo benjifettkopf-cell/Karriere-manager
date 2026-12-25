@@ -1343,11 +1343,12 @@ function vAufst(){const c=S.C[S.uc],F=FORM[c.form],pi=c.pi||[],T=team(S.uc,0),r=
  <div class=aub><button class="btn s" data-act=kvt data-v=tak>⚙ Taktik</button><button class="btn s" data-act=kvt data-v=spz>Spezialisten</button></div></section>`}
 function linePlace(id,k){const c=S.C[S.uc],L=c.line,j=L.indexOf(id),prev=L[k];L[k]=id;if(j>=0&&j!==k)L[j]=prev??null;
  if(!c.bn)c.bn=benchOf(S.uc).filter(x=>x!==id);const bi=c.bn.indexOf(id);if(bi>=0){if(prev!=null&&j<0)c.bn[bi]=prev;else c.bn.splice(bi,1)}save();render()}
-function benchPlace(id,onto){const c=S.C[S.uc];if(!c.bn)c.bn=benchOf(S.uc);const B=c.bn,L=c.line,li=L.indexOf(id),bi=B.indexOf(id);
+function bnClean(){const c=S.C[S.uc];c.bn=c.bn?benchOf(S.uc):benchOf(S.uc);return c.bn}
+function benchPlace(id,onto){const c=S.C[S.uc];bnClean();const B=c.bn,L=c.line,li=L.indexOf(id),bi=B.indexOf(id);
  if(onto!=null&&onto!==id&&B.includes(onto)){const oi=B.indexOf(onto);if(li>=0){L[li]=onto;B[oi]=id}else if(bi>=0){B[bi]=onto;B[oi]=id}else B[oi]=id}
  else{if(bi>=0)return render();if(B.length>=BMAX){const w=B.map(x=>S.P[x]).filter(Boolean).sort((a,b)=>a.ovr-b.ovr)[0];if(w){B.splice(B.indexOf(w.id),1);say2(w.n+' fliegt dafür aus dem Kader.')}}if(li>=0)L[li]=null;B.push(id)}
  save();render()}
-function benchOut(id){const c=S.C[S.uc];if(!c.bn)c.bn=benchOf(S.uc);const bi=c.bn.indexOf(id),li=c.line.indexOf(id);if(bi>=0)c.bn.splice(bi,1);if(li>=0)c.line[li]=null;save();render()}
+function benchOut(id){const c=S.C[S.uc];bnClean();const bi=c.bn.indexOf(id),li=c.line.indexOf(id);if(bi>=0)c.bn.splice(bi,1);if(li>=0)c.line[li]=null;save();render()}
 function say2(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 function vTaktik(){const c=S.C[S.uc],F=FORM[c.form],T=team(S.uc,0),r=rate(T),tc=tacOf(c),pi=c.pi||[],sq=squad(S.uc).sort((a,b)=>b.ovr-a.ovr),kt=U.kt||'auf';
  const bar=(l,v)=>`<div class=br><span>${l}</span><span class=bt><i style="width:${cl((v-40)/50*100,3,100)}%;background:var(--ok)"></i></span><b>${Math.round(v)}</b></div>`;
@@ -1756,7 +1757,7 @@ document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.
  case 'psave':{const p=S.P[id],g=k=>$('#pe-'+k).value;p.n=g('n').trim()||p.n;p.na=g('na').trim().toUpperCase().slice(0,4);{const d=g('pos');p.pos=gOf(d);p.dp=d;}p.age=cl(+g('age')||p.age,15,45);p.ovr=cl(+g('ovr')||p.ovr,30,99);p.pot=Math.max(p.ovr,cl(+g('pot')||p.pot,30,99));U.edp=null;save();render();sheetPlayer(id);break}
  case 'slot':sheetSlot(+b.dataset.i);break;
  case 'asg':{const L=S.C[S.uc].line,i=+b.dataset.i,j=L.indexOf(id);if(j>=0)L[j]=L[i]??null;L[i]=id;closeSheet();save();render();break}
- case 'kbn':{const c=S.C[S.uc];if(!c.bn)c.bn=benchOf(S.uc);if(c.bn.length>=BMAX&&!c.bn.includes(id)){const w=c.bn.map(x=>S.P[x]).sort((a,b)=>a.ovr-b.ovr)[0];c.bn.splice(c.bn.indexOf(w.id),1);say2(w.n+' fliegt dafür aus dem Kader.')}closeSheet();benchPlace(id,null);break}case 'kout':closeSheet();benchOut(id);break;case 'fedit':{const c=S.C[S.uc];if(!U.fedit){c.cf=FORM[c.form].map(a=>a.slice());FORM.Eigene=c.cf;c.form='Eigene';U.fedit=1}else U.fedit=0;save();render();break}case 'auto':autoPick(S.uc);S.C[S.uc].bn=autoBench(S.uc);save();render();break;
+ case 'kbn':{const c=S.C[S.uc];bnClean();if(c.bn.length>=BMAX&&!c.bn.includes(id)){const w=c.bn.map(x=>S.P[x]).sort((a,b)=>a.ovr-b.ovr)[0];c.bn.splice(c.bn.indexOf(w.id),1);say2(w.n+' fliegt dafür aus dem Kader.')}closeSheet();benchPlace(id,null);break}case 'kout':closeSheet();benchOut(id);break;case 'fedit':{const c=S.C[S.uc];if(!U.fedit){c.cf=FORM[c.form].map(a=>a.slice());FORM.Eigene=c.cf;c.form='Eigene';U.fedit=1}else U.fedit=0;save();render();break}case 'auto':autoPick(S.uc);S.C[S.uc].bn=autoBench(S.uc);save();render();break;
  case 'form':S.C[S.uc].form=v;S.C[S.uc].pi=[];autoPick(S.uc,1);save();render();break;case 'tac':{const c=S.C[S.uc];c.tac=tacOf(c);c.tac[b.dataset.k]=+v;save();render();break}case 'pi':{const c=S.C[S.uc];c.pi=c.pi||[];c.pi[+b.dataset.i]=+v;save();sheetSlot(+b.dataset.i);render();break}case 'mtal':{const F=U.mf||(U.mf={...MFD});F.tal=String(F.tal)===String(v)?'':String(v);render();break}case 'sbok':closeSheet();render();break;case 'kv2':U.kt=v;if(v==='auf'){U.kv='auf'}render();break;case 'kvt':U.kv='tak';U.kt=v;render();scrollTo(0,0);break;case 'kvw':U.kvw=v;render();break;
  case 'ment':S.C[S.uc].ment=+v;save();render();break;
  case 'press':S.C[S.uc].press=+v;save();render();break;

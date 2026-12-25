@@ -434,11 +434,26 @@ function team(ci,home,light){const c=S.C[ci];return{ci,home,slots:FORM[c.form].m
 function oppScout(f){if(!S||f.h!==S.uc&&f.a!==S.uc)return;const o=f.h===S.uc?f.a:f.h;if(o==null||o<0||!S.C[o])return;S.kn=S.kn||{};squad(o).forEach(p=>{S.kn[p.id]=100})}
 const GAVG={FRO:3.4,ISL:3.3,NED:3.1,GER:3.0,SUI:3.0,AUT:3.0,NOR:3.0,BEL:2.9,ENG:2.8,ITA:2.6,ESP:2.6,FRA:2.7,POR:2.6,GRE:2.3,ROU:2.4};
 const goalK=ci=>{const L=S.L[S.C[ci].lg],id=CO[L.co].id,g=(GAVG[id]??2.75)-(L.tier>1&&!GAVG[id]?0.05:0);return g/2.1};
-function rProj(M,s,id,sp){const p=S.P[id];if(!p)return 6.9;const T=M.t[s],OT=M.t[1-s],gf=M.g[s],ga=M.g[1-s],rr=Math.sign(gf-ga);M.tf=M.tf||{};if(M.tf[id]==null)M.tf[id]=(R()+R()+R()-1.5)*0.65;
+const O0=(M,s)=>M.t[1-s];
+const AR={TW:[28,0.05,0.5,0.5,0],IV:[50,0.15,8,7,0.2],AV:[45,0.7,8,4.5,1],DM:[55,0.6,9,5,0.4],ZM:[50,1.1,7,3,0.8],OM:[40,1.8,6,1.5,2.2],FL:[30,1.4,8,1.5,3],ST:[20,0.9,9,0.8,1.8]},ACK=1.5,POFF={TW:-0.15,IV:0.25,AV:0.25,DM:0.1,ZM:-0.15,OM:-0.15,FL:-0.3,ST:-0.35};
+const pois=l=>{if(l<=0)return 0;if(l>30)return Math.max(0,Math.round(l+Math.sqrt(l)*(R()+R()+R()+R()-2)*1.73));let k=0,p=Math.exp(-l),c=p;const u=R();while(u>c&&k<200){k++;p*=l/k;c+=p}return k};
+function oqOf(M,s){const a=(M.t[1-s].on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60);return a.length?a.reduce((x,y)=>x+y,0)/a.length:60}
+function actFor(M,s,o,mins,share,oq){const p=S.P[o.id];if(!p)return;const sp=o.sp,ar=AR[sp]||AR.ZM,e=eff(p,sp),d=e-oq,f=mins/90,A=(M.ax=M.ax||{})[o.id]||(M.ax[o.id]={pa:0,pc:0,kp:0,dw:0,dt:0,df:0,dr:0,drw:0,er:0,sv:0});let v=0;
+ const n1=pois(ar[0]*f*(0.6+0.8*share)),pp=cl(0.8+d*0.006,0.55,0.95);let c=0;for(let k=0;k<n1;k++)if(R()<pp)c++;A.pa+=n1;A.pc+=c;v+=(c-n1*0.8)*0.016;
+ const kpE=ar[1]*f,kp=pois(kpE*(share/0.5)*cl(1+d*0.03,0.4,2));A.kp+=kp;v+=(kp-kpE)*0.12;
+ const n2=pois(ar[2]*f),pw=cl(0.5+d*0.012,0.25,0.75);let w=0;for(let k=0;k<n2;k++)if(R()<pw)w++;A.dt+=n2;A.dw+=w;v+=(2*w-n2)*0.045;
+ const dfE=ar[3]*f,df=pois(dfE*((1-share)/0.5)*cl(1+d*0.015,0.5,1.6));A.df+=df;v+=(df-dfE)*0.05;
+ const n3=pois(ar[4]*f*(share/0.5)),pd=cl(0.5+d*0.01,0.25,0.8);let dw=0;for(let k=0;k<n3;k++)if(R()<pd)dw++;A.dr+=n3;A.drw+=dw;v+=(dw*0.06-(n3-dw)*0.04)-n3*0.01;
+ if(M.fast&&sp==='TW'){const sv=pois(3.2*((1-share)/0.5)*f),eS=3.2*f;A.sv+=sv;v+=(sv-eS)*0.12}
+ M.rt[o.id]=(M.rt[o.id]??6)+v*ACK}
+function actAll(M,mins,sh){M.t.forEach((T,s)=>{const oq=oqOf(M,s),share=s?1-sh:sh;onField(T).forEach(o=>actFor(M,s,o,mins,share,oq))})}
+const EW={TW:1,IV:3,AV:2,DM:1.2,ZM:0.6,OM:0.3,FL:0.3,ST:0.1};
+function errG(M,s){if(R()>=0.13)return;const O=M.t[1-s],d=wpick(onField(O),o=>EW[o.sp]||0.3);if(!d)return;M.rt[d.id]-=0.8;const A=(M.ax=M.ax||{})[d.id];if(A)A.er++;else{M.ax[d.id]={pa:0,pc:0,kp:0,dw:0,dt:0,df:0,dr:0,drw:0,er:1,sv:0}}if(!M.fast)ev(M,1-s,'info',`Fehler von ${nm(d.id)} vor dem Gegentor.`)}
+function rProj(M,s,id,sp){const p=S.P[id];if(!p)return 6.9;const T=M.t[s],OT=M.t[1-s],gf=M.g[s],ga=M.g[1-s],rr=Math.sign(gf-ga);M.tf=M.tf||{};if(M.tf[id]==null)M.tf[id]=(R()+R()+R()-1.5)*0.45;
  sp=sp||(()=>{const ix=(T.on||[]).indexOf(id);return ix>=0?T.slots[ix]:p.pos})();const G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
  const oa=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60),oq=oa.length?oa.reduce((x,y)=>x+y,0)/oa.length:60,xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
- const ro=(G==='d'?(ga===0?0.25:ga===1?0.08:ga===2?-0.08:-0.25):G==='a'?(gf===0?-0.15:gf>=3?0.15:0):cl(xd*0.12,-0.2,0.2))+cl((p.ovr-oq)*0.015,-0.3,0.3)+(p.fit<70?-0.2:0)+M.tf[id];
- let r=M.rt[id]+0.6+rr*0.05+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;return Math.round(cl(r,3,10)*10)/10}
+ const ro=(G==='d'?(ga===0?0.15:ga===1?0.05:ga===2?-0.05:-0.15):G==='a'?(gf===0?-0.1:gf>=3?0.1:0):cl(xd*0.12,-0.2,0.2))+cl((p.ovr-oq)*0.008,-0.15,0.15)+(p.fit<70?-0.2:0)+M.tf[id]+(POFF[sp]||0)+(M.fast&&sp==='TW'?0.45:0);
+ let r=M.rt[id]+0.6+rr*0.05+ro;r=6.9+(r-6.6)*0.8;if(r<5)r=5-(5-r)*0.6;return Math.round(cl(r,3,10)*10)/10}
 function newMatch(f){oppScout(f);const M={f,auto:1,gk:goalK(f.h),t:[team(f.h,f.nt?0:1),team(f.a,0)],min:0,g:[0,0],sh:[0,0],sot:[0,0],ps:[0,0],ev:[],rt:{},yc:{}};M.t.forEach(T=>T.on.forEach(id=>{if(id!=null)M.rt[id]=6}));return M}
 function rate(T){let d=0,m=0,a=0,wd=0,wm=0,wa=0,ivs=0,ivn=0,mid=0,mn=0,tsum=0,tn=0;const tc=T.tac||TACD,pi=T.pi||[],wf=[1.1,1,0.92][tc.width],ww=[0.85,1,1.15][tc.width];T.slots.forEach((sp,i)=>{const w0=W[sp],q=pi[i]||0,wide=sp==='FL'||sp==='AV',w=[w0[0]*(1-0.3*q),w0[1],w0[2]*(1+0.3*q)*(wide?ww:['ZM','OM','ST'].includes(sp)?wf:1)];wd+=w[0];wm+=w[1];wa+=w[2];const id=T.on[i];if(id==null)return;const e=eff(S.P[id],sp)*sideF(S.P[id],(T.sd||[])[i]);d+=w[0]*e;m+=w[1]*e;a+=w[2]*e;if(sp==='IV'){ivs+=e;ivn++}if(['DM','ZM','OM'].includes(sp)){mid+=e;mn++}tsum+=e;tn++});
  {const tav=tsum/11,bl=(x,wx,ref)=>(0.6*(wx?x/wx:tav)+0.4*tav)*Math.pow(Math.max(0.3,wx)/ref,0.15)*(wx?wx:1);d=bl(d,wd,8.2);m=bl(m,wm,5.8);a=bl(a,wa,6.5)}
@@ -450,7 +465,7 @@ const onField=T=>T.on.map((id,i)=>id==null?null:{id,sp:T.slots[i],i}).filter(Boo
 const ev=(M,s,t,txt,p)=>M.ev.push({m:M.min,s,t,txt,p});
 function step(M){if(!M.su)matchSetup(M);M.min++;const[A,B]=M.t;specials(M);
  M.t.forEach((T,s)=>{if(T.ci!==S.uc&&M.min>=70){const d=M.g[s]-M.g[1-s];if(d<0)T.ment=2;else if(d>0)T.ment=-1}});
- const r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);M.ps[0]+=sh;M.ps[1]+=1-sh;
+ const r=[rate(A),rate(B)],sh=1/(1+(r[1].m/r[0].m)**3);M.ps[0]+=sh;M.ps[1]+=1-sh;actAll(M,1,sh);
  M.t.forEach(T=>onField(T).forEach(o=>{const p=S.P[o.id];p.fit=Math.max(15,p.fit-0.3*(1+0.25*T.press)*tfit(T)*(p.age>30?1.15:1)*(0.7+R()*0.6))}));
  if(R()<0.19*(M.gk||1)*(1+0.03*(A.ment+B.ment))*tgo(A,B))shot(M,R()<sh?0:1,r);if(R()<0.11*Math.sqrt(M.gk||1))corner(M,R()<sh?0:1,r);if(R()<0.036)freeKick(M,R()<sh*0.8+0.1?0:1,r);if(R()<0.0008)ownGoal(M,R()<sh?0:1);if(R()<0.0024)pen(M,R()<sh?0:1);
  for(let s=0;s<2;s++){const T=M.t[s];
@@ -465,7 +480,7 @@ const tgo=(A,B)=>{const f=T=>[0.95,1,1.06][(T.tac||TACD).tempo];return f(A)*f(B)
 const tcard=T=>[0.6,1,1.6][(T.tac||TACD).hard];
 function penTaker(T){const c=S.C[T.ci],of=onField(T);if(c.pk&&of.some(o=>o.id===c.pk))return c.pk;const b=of.filter(o=>o.sp!=='TW').sort((a,b)=>S.P[b.id].ovr*(SW[b.sp]||1)-S.P[a.id].ovr*(SW[a.sp]||1))[0];return b?b.id:null}
 const penConv=p=>cl(0.74+(p.ovr-70)*0.006+(p.chr==='calm'?0.04:p.chr==='hot'?-0.03:0),0.55,0.92);
-function pen(M,s){const T=M.t[s],O=M.t[1-s],tk=penTaker(T);if(!tk)return;const gk=onField(O).find(x=>x.sp==='TW'),p=S.P[tk];M.sh[s]++;mxg(M,s,0.76);
+function pen(M,s){const T=M.t[s],O=M.t[1-s],tk=penTaker(T);if(!tk)return;{const fo=wpick(onField(O).filter(o=>o.sp!=='TW'),o=>({IV:3,AV:2.5,DM:1.5,ZM:0.6}[o.sp]||0.2));if(fo){M.rt[fo.id]-=0.6;ev(M,1-s,'info',`Foul im Strafraum von ${nm(fo.id)} – Elfmeter!`)}}const gk=onField(O).find(x=>x.sp==='TW'),p=S.P[tk];M.sh[s]++;mxg(M,s,0.76);
  if(R()<penConv(p)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[tk]+=0.8;ev(M,s,'goal',`ELFMETER für ${S.C[T.ci].n}! ${nm(tk)} verwandelt sicher zum ${M.g[0]}:${M.g[1]}`,tk)}
  else{M.rt[tk]-=0.6;if(gk)M.rt[gk.id]+=0.6;ev(M,s,'ch',`Elfmeter für ${S.C[T.ci].n} – ${nm(tk)} scheitert${gk?' an '+nm(gk.id):''}!`)}}
 
@@ -477,7 +492,7 @@ const traitTxt=p=>[isKopf(p)?'Kopfballstark':'',isFrei(p)?'Freistoßspezialist':
 const HW={TW:0,IV:2.4,AV:.6,DM:1,ZM:.6,OM:.5,FL:.5,ST:2.6};
 function spTaker(T){const of=onField(T).filter(o=>o.sp!=='TW');if(!of.length)return null;return of.slice().sort((a,b)=>(eff(S.P[b.id],b.sp)+(isFrei(S.P[b.id])?12:0)+(['OM','ZM','FL'].includes(b.sp)?4:0))-(eff(S.P[a.id],a.sp)+(isFrei(S.P[a.id])?12:0)+(['OM','ZM','FL'].includes(a.sp)?4:0)))[0]}
 const hasVAR=ci=>{const L=lgOf(ci);return L.tier===1&&CO[L.co].m>=0.3};
-function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
+function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));errG(M,s);M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
 function corner(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const of=onField(T).filter(o=>o.id!==tk.id&&o.sp!=='TW');if(!of.length)return;
  const h=wpick(of,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id],conv=cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8*(M.wf||1),0.01,0.09);mst(M,'ck',s);mxg(M,s,conv);
  if(R()<conv){M.sh[s]++;S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;goalFx(M,s,h.id,`TOR für ${S.C[T.ci].n}! Ecke von ${nm(tk.id)}, ${nm(h.id)} köpft zum ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)} ein!`,{sp:1})}
@@ -502,9 +517,9 @@ function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**
  const o=wpick(onField(T),o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(!o)return;const p=S.P[o.id];M.sh[s]++;const gk=onField(O).find(x=>x.sp==='TW');
  if(R()<conv*(M.wf||1)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[o.id]+=1;let at='';
   if(R()<0.75){const a=wpick(onField(T).filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}
-  onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));
+  onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));errG(M,s);
   ev(M,s,'goal',`TOR für ${S.C[T.ci].n}! ${nm(o.id)} trifft zum ${M.g[0]}:${M.g[1]}${at}`,o.id)}
- else if(R()<0.4){M.sot[s]++;if(gk){M.rt[gk.id]+=0.15;if(R()<0.6)ev(M,s,'ch',pick([`Starke Parade von ${nm(gk.id)} gegen ${nm(o.id)}!`,`${nm(gk.id)} ist zur Stelle und hält den Schuss von ${nm(o.id)}.`,`Kopfball von ${nm(o.id)} – ${nm(gk.id)} pariert.`]))}}
+ else if(R()<0.4){M.sot[s]++;if(gk){M.rt[gk.id]+=0.15;{const A=(M.ax=M.ax||{})[gk.id];if(A)A.sv++}if(R()<0.6)ev(M,s,'ch',pick([`Starke Parade von ${nm(gk.id)} gegen ${nm(o.id)}!`,`${nm(gk.id)} ist zur Stelle und hält den Schuss von ${nm(o.id)}.`,`Kopfball von ${nm(o.id)} – ${nm(gk.id)} pariert.`]))}}
  else if(R()<0.45)ev(M,s,'ch',pick([`${nm(o.id)} zieht ab – knapp vorbei.`,`${nm(o.id)} köpft über das Tor.`,`Der Schuss von ${nm(o.id)} wird geblockt.`,`${nm(o.id)} trifft nur den Pfosten!`,`Freistoß von ${nm(o.id)} – über die Latte.`]))}
 function mst(M,k,s){(M[k]||(M[k]=[0,0]))[s]++}
 function mxg(M,s,v){(M.xg||(M.xg=[0,0]))[s]+=v}
@@ -529,11 +544,11 @@ function fastSim(f){oppScout(f);const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={
     for(let k=0;k<cN;k++){if(!hs.length)break;const h=wpick(hs,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id];if(R()<cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8,0.01,0.09)){S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;fg(h.id,`Tor für ${S.C[T.ci].s}: ${nm(h.id)} (Kopfball nach Ecke)`,{sp:1})}}
     const tp=S.P[tk.id];for(let k=0;k<fN;k++)if(R()<cl(0.024*(eff(tp,tk.sp)/68)**2*(isFrei(tp)?2.4:1),0.005,0.12))fg(tk.id,`Tor für ${S.C[T.ci].s}: ${nm(tk.id)} (Freistoß)`,{sp:2})}
    if(R()<0.036){const d=wpick(onField(O).filter(o=>o.sp!=='ST'),o=>({TW:.5,IV:3,AV:1.5,DM:1}[o.sp]||.4));if(d){M.rt[d.id]-=1;fg(null,`Eigentor von ${nm(d.id)}`,{og:d.id})}}}
-  if(R()<0.11){const tk=penTaker(T);if(tk){const p=S.P[tk];if(R()<penConv(p)){M.g[s]++;p.st.g++;M.rt[tk]+=0.8;M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(tk)} (Elfmeter)`,p:tk,pk:1})}}}
+  if(R()<0.11){const tk=penTaker(T);{const fo=wpick(onField(O0(M,s)).filter(o=>o.sp!=='TW'),o=>({IV:3,AV:2.5,DM:1.5,ZM:0.6}[o.sp]||0.2));if(fo)M.rt[fo.id]-=0.6}if(tk){const p=S.P[tk];if(R()<penConv(p)){M.g[s]++;p.st.g++;M.rt[tk]+=0.8;M.ev.push({m:ri(1,90),s,t:'goal',txt:`Tor für ${S.C[T.ci].s}: ${nm(tk)} (Elfmeter)`,p:tk,pk:1})}}}
   {const yc={};for(let k=0;k<6;k++){if(R()>=0.27*tcard(T))continue;const o=wpick(of,o=>CW[o.sp]);if(!o)continue;const p=S.P[o.id];if(yc[o.id]){if(R()<0.5){p.sus=Math.max(p.sus,2);M.rt[o.id]-=1.5;M.ev.push({m:ri(50,90),s,t:'rc',txt:`Gelb-Rot für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}continue}yc[o.id]=1;M.rt[o.id]-=0.3;p.yc++;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2)}}}
   if(R()<0.035*tcard(T)){const o=wpick(of,o=>CW[o.sp]);if(o){S.P[o.id].sus=Math.max(S.P[o.id].sus,ri(1,3)+1);M.rt[o.id]-=1.5;M.ev.push({m:ri(20,90),s,t:'rc',txt:`Rote Karte für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}}
   if(R()<0.063&&of.length){const o=pick(of),p=S.P[o.id],j=R()<0.06?INJ[5]:pick(INJ.slice(0,5)),d=ri(j[1],j[2]);p.inj=d+1;p.injn=j[0];M.ev.push({m:ri(1,90),s,t:'inj',txt:`${nm(o.id)} verletzt (${j[0]}, ca. ${d} Spiele)`})}});
- [A,B].forEach((T,s)=>onField(T).forEach(x=>{M.rt[x.id]+=M.g[s]*0.03-M.g[1-s]*(['TW','IV','AV'].includes(x.sp)?0.18:0.03)}));
+ [A,B].forEach((T,s)=>onField(T).forEach(x=>{M.rt[x.id]+=M.g[s]*0.03-M.g[1-s]*(['TW','IV','AV'].includes(x.sp)?0.18:0.03)}));actAll(M,90,sh);[0,1].forEach(s=>{for(let k=0;k<M.g[s];k++)errG(M,s)});
  if((f.ko&&M.g[0]===M.g[1])||(f.leg===2&&M.g[0]+f.p1[0]===M.g[1]+f.p1[1]))M.pw=R()<0.5?0:1;M.ev.sort((a,b)=>a.m-b.m);return M}
 function cpAdd(ci,v){if(!S.cpt)return;const id=CO[lgOf(ci).co].id;S.cpt[id]=(S.cpt[id]||0)+v}
 function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){const wg={cl:1,el:0.7,ecl:0.5,q:0.4}[f.cp]??0.5,d=Math.sign(f.hg-f.ag);if(d>0)ipAdd(f.h,0.25*wg);else if(d<0)ipAdd(f.a,0.25*wg);else{ipAdd(f.h,0.1*wg);ipAdd(f.a,0.1*wg)}}if(f.cp&&f.cp!=='cup'){const m=f.cp==='q'?0.5:1,d=Math.sign(f.hg-f.ag);cpAdd(f.h,(d>0?2:d===0?1:0)*m);cpAdd(f.a,(d<0?2:d===0?1:0)*m)}if(f.leg===2){const a=f.hg+f.p1[0],b=f.ag+f.p1[1];if(a!==b)f.w=a>b?f.h:f.a;else{f.pen=1;f.w=M.pw===1?f.a:f.h}}if(f.ko){if(f.hg!==f.ag)f.w=f.hg>f.ag?f.h:f.a;else{f.pen=1;f.w=M.pw===1?f.a:f.h}}
@@ -622,16 +637,17 @@ function goNext(){if(S.over)return;if(ddActive()){const op=(S.pb||[]).length+S.i
  ${rp.length?`<p class=t-w>Dein Co-Trainer hat ersetzt: ${esc(rp.join(', '))}</p>`:''}${out.length?`<p class=mu>Fehlen: ${out.map(p=>esc(p.n)+(p.inj?' (verletzt)':' (gesperrt)')).join(', ')}</p>`:''}
  <div class=acts><button class=btn data-act=kick>Anpfiff – Live</button><button class="btn s" data-act=quick>Sofort-Ergebnis</button></div><div class=acts><button class="btn s" data-act=gotak>Aufstellung ändern</button></div>`)}
 function fRep(M){const f=M.f;f.gl=M.ev.filter(x=>(x.t==='goal'||x.t==='rc')&&(x.p!=null||x.og!=null)).sort((a,b)=>a.m-b.m).map(x=>[x.m,x.s,x.p??x.og,x.t==='rc'?1:x.og!=null?3:x.pk?2:x.sp?3+x.sp:0]);
- const uc=S.C[S.uc];if(f.h===S.uc||f.a===S.uc||(!f.cp&&S.C[f.h].lg===uc.lg)||(f.cp&&f.cp!=='q'&&f.cp!=='cup')){f.rt=Object.keys(M.rt).map(Number).filter(id=>S.P[id]).map(id=>[id,Math.round(cl(M.rt[id],1,10)*10)])}}
+ const uc=S.C[S.uc];if(f.h===S.uc||f.a===S.uc||(!f.cp&&S.C[f.h].lg===uc.lg)||(f.cp&&f.cp!=='q'&&f.cp!=='cup')){f.rt=Object.keys(M.rt).map(Number).filter(id=>S.P[id]).map(id=>[id,Math.round(cl(M.rt[id],1,10)*10)])}if((f.h===S.uc||f.a===S.uc)&&M.ax)f.ax=Object.entries(M.ax).map(([id,a])=>[+id,a.pc,a.pa,a.kp,a.dw,a.dt,a.df,a.drw,a.dr,a.er,a.sv])}
 const fxR=x=>{(U.fxr||(U.fxr=[])).push(x);return U.fxr.length-1};
 const rtC=r=>r>=8?'var(--ok)':r>=7?'#a6e36b':r>=6?'var(--ink)':r>=5?'var(--wa)':'var(--ac)';
+function axL(x,id){const a=(x.ax||[]).find(r=>r[0]===id);if(!a)return '';const[,pc,pa,kp,dw,dt,df,drw,dr,er,sv]=a,t=[];if(pa)t.push(`Pässe ${pc}/${pa}`);if(kp)t.push(`${kp} Schlüsselp.`);if(dt)t.push(`Zweik. ${dw}/${dt}`);if(df)t.push(`Abwehr ${df}`);if(dr)t.push(`Dribbl. ${drw}/${dr}`);if(sv)t.push(`${sv} Paraden`);if(er)t.push(`<span class=t-r>${er} Fehler vor Gegentor</span>`);return `<small class=axl>${t.join(' · ')}</small>`}
 function sheetRep(x){const g=x.gl||[],rt=x.rt||[];
  const t2=[x.h,x.a].map(ci=>rt.filter(([id])=>{const p=S.P[id];return p&&p.club===ci}).map(([id,r])=>[S.P[id],r/10]).sort((a,b)=>POS.indexOf(a[0].pos)-POS.indexOf(b[0].pos)));
  const best=rt.slice().sort((a,b)=>b[1]-a[1])[0];
  let h=`<small>${esc(label(x))}</small><div class=vs>${crest(x.h,1)}<b class="big big-res">${x.hg}:${x.ag}${x.pen?'*':''}</b>${crest(x.a,1)}</div><div class=vsn><span>${esc(S.C[x.h].n)}</span><span>${esc(S.C[x.a].n)}</span></div>`;
  h+=g.length?`<div class=rpg>${g.map(([m,s0,id,t])=>`<div class="rg ${s0?'a':'h'}"><span>${m}'</span><b>${t===1?'🟥':'⚽'} ${esc(S.P[id]?nm(id):'?')}${t===2?' (E)':t===3?' (ET)':t===4?' (Ecke)':t===5?' (FS)':''}</b></div>`).join('')}</div>`:x.hg+x.ag?'':'<p class=mu style="text-align:center">Keine Tore.</p>';
  if(best&&S.P[best[0]])h+=`<p class=mu style="text-align:center">Spieler des Spiels: <b>${esc(S.P[best[0]].n)}</b> (${dec(best[1]/10)})</p>`;
- if(rt.length)h+=`<h3>Noten</h3><div class=rpc>${t2.map((l,k)=>`<div><b class=rpt>${esc(S.C[k?x.a:x.h].s)}</b>${l.map(([p,r])=>`<button class=rpr data-act=pl data-id=${p.id}><span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><span class=rpn>${esc(nm(p.id))}</span><b style="color:${rtC(r)}">${dec(r)}</b></button>`).join('')}</div>`).join('')}</div><p class=mu>Noten von 1 (schwach) bis 10 (überragend). Eingewechselte Spieler stehen mit dabei.</p>`;
+ if(rt.length)h+=`<h3>Noten</h3><div class=rpc>${t2.map((l,k)=>`<div><b class=rpt>${esc(S.C[k?x.a:x.h].s)}</b>${l.map(([p,r])=>`<button class=rpr data-act=pl data-id=${p.id}><span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><span class=rpn>${esc(nm(p.id))}${axL(x,p.id)}</span><b style="color:${rtC(r)}">${dec(r)}</b></button>`).join('')}</div>`).join('')}</div><p class=mu>Noten von 1 (schwach) bis 10 (überragend), berechnet aus allen Aktionen im Spiel – wie bei SofaScore. Eingewechselte Spieler stehen mit dabei.</p>`;
  else h+='<p class=mu>Einzelnoten gibt es für Spiele deiner Liga und im Europapokal.</p>';
  openSheet(h+`<button class="btn s" style="width:100%;margin-top:12px" data-act=close>Schließen</button>`)}
 function resRow(x){if(x.gl&&x.hg!=null){const k=fxR(x);return `<button class="fx fxb${x.h===S.uc||x.a===S.uc?' me':''}" data-act=rep data-v=${k}><span class=fh>${esc(S.C[x.h].n)}</span><b>${x.hg}:${x.ag}${x.pen?'*':''}${x.leg===2?`<small style="display:block;font:500 11px Inter,sans-serif">Ges. ${x.hg+x.p1[0]}:${x.ag+x.p1[1]}</small>`:''}</b><span>${esc(S.C[x.a].n)}</span></button>`}

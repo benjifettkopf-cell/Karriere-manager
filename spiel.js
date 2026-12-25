@@ -960,7 +960,7 @@ const PEAK={TW:33,IV:32,DM:31,ZM:31,AV:30,OM:31,FL:31,ST:31};
 const pkOf=p=>(PEAK[p.pos]||31)+(((p.id*2654435761)>>>0)%5)-2;
 const starsOf=pot=>cl(Math.floor(((pot-58)/7+1)*2)/2,0.5,5);
 const starHTML=pot=>{const s=starsOf(pot),f=Math.floor(s),h=s-f>0;return '<span class=sr>'+'<span class=stf>★</span>'.repeat(f)+(h?'<span class=sth>★</span>':'')+'<span class=ste>★</span>'.repeat(5-f-(h?1:0))+'</span>'};
-const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+' Sterne'};
+const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+(s===1?' Stern':' Sterne')};
 function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot){p.ovr++;n++}else if(p.pot<94&&R()<(p.age<=23?0.3:0.12)){p.pot++;p.ovr++;n++}else p.xp=Math.min(p.xp,0.6)}while(p.xp<=-1){p.xp+=1;if(p.ovr>30){p.ovr--;n--}}return n}
 const ageT=a=>a<=18?0.16:a<=19?0.14:a<=21?0.1:a<=23?0.055:a<=26?0.015:0;
 const talF=p=>0.55+0.17*starsOf(p.pot);
@@ -1435,7 +1435,7 @@ function ytUp(id){const y=S.YT.find(x=>x.id===id),say=t=>{const r=document.getEl
 function ytRel(id){S.YT=S.YT.filter(x=>x.id!==id);save();render()}
 function vYouth(){ytInit();const c=S.C[S.uc],yo=(S.fac||{yo:3}).yo,mb=base(c.rep),L=S.YT.slice().sort((a,b)=>b.pot-a.pot);const st=v=>{const n=v>=86?5:v>=79?4:v>=72?3:v>=65?2:1;return '★'.repeat(n)+'☆'.repeat(5-n)};
  return `<section class=card><h2>U19 (${L.length})</h2><p class=mu>Jugendinternat Stufe ${yo}. Talente entwickeln sich hier weiter. Ziehe sie hoch, wenn sie gut genug sind – mit 19 müssen sie zu den Profis oder den Verein verlassen. Jeden Sommer kommt ein neuer Jahrgang.</p><p id=yres class=res></p>
- <div class=list>${L.map(y=>`<div class=yr><span class=pb style="--pc:${PC[y.pos]}">${dpOf(y)}</span><span class=pm><b>${esc(y.n)}</b><small>${y.age} J. · ${esc(y.na)} · ${CHR[y.chr]} · <span class=stars>${st(y.pot)}</span>${y.age>=18?' · <span class=t-r>letzte Saison</span>':''}${y.ovr>=mb-6?' · <span class=t-g>bereit</span>':''}</small></span><span class=ov>${y.ovr}</span><span class=ya><button class="btn s" data-act=ytup data-v=${y.id}>Hoch</button><button class="btn s" data-act=ytrel data-v=${y.id} aria-label="Entlassen">✕</button></span></div>`).join('')}</div></section>`}
+ <div class=list>${L.map(y=>`<div class=yr><span class=pb style="--pc:${PC[y.pos]}">${dpOf(y)}</span><span class=pm><b>${esc(y.n)}</b><small>${y.age} J. · ${esc(y.na)} · ${CHR[y.chr]} · ${starHTML(y.pot)}${y.age>=18?' · <span class=t-r>letzte Saison</span>':''}${y.ovr>=mb-6?' · <span class=t-g>bereit</span>':''}</small></span><span class=ov>${y.ovr}</span><span class=ya><button class="btn s" data-act=ytup data-v=${y.id}>Hoch</button><button class="btn s" data-act=ytrel data-v=${y.id} aria-label="Entlassen">✕</button></span></div>`).join('')}</div></section>`}
 // Statistik & Rekorde
 function recMatch(uf){if(!uf||uf.hg==null)return;const s=uf.h===S.uc?0:1,o=s?uf.h:uf.a,gf=s?uf.ag:uf.hg,ga=s?uf.hg:uf.ag;S.h2h=S.h2h||{};const h=S.h2h[o]||(S.h2h[o]=[0,0,0,0,0]);h[gf>ga?0:gf===ga?1:2]++;h[3]+=gf;h[4]+=ga;
  const R0=S.rec||(S.rec={sw:0,bw:0,su:0,bu:0});const d=gf-ga,it={gf,ga,o,s:S.season,c:S.C[S.uc].n};if(d>0&&(!R0.bigW||d>R0.bigW.gf-R0.bigW.ga||d===R0.bigW.gf-R0.bigW.ga&&gf>R0.bigW.gf))R0.bigW=it;if(d<0&&(!R0.bigL||-d>R0.bigL.ga-R0.bigL.gf))R0.bigL=it;
@@ -1549,7 +1549,7 @@ function scoutStep(days=3){scInit();if(!S.scj)S.scj={};S.sl=S.sl.filter(id=>S.P[
   if(!cs.length)return;cs.sort((a,b)=>b.pot-a.pot);const p=pick(cs.slice(0,8));S.sl.push(p.id);S.kn[p.id]=Math.max(kn(p),45+s.q*9);if(!p.chr)p.chr=pick(Object.keys(CHR));
   msg('Scout entdeckt Talent',`${s.n} empfiehlt ${p.n} (${DPN[dpOf(p)]}, ${p.age} J., ${cn(p.club)}). Geschätzte Stärke ${ovS(p)}${potKnown(p)?', großes Potenzial':''}. Er steht jetzt auf deiner Beobachtungsliste.`,'news')})}
 function scReport(p){if(!p.chr)p.chr=pick(Object.keys(CHR));const ps=p.pot>=86?5:p.pot>=79?4:p.pot>=72?3:p.pot>=65?2:1,mb=base(S.C[S.uc].rep),fit=p.ovr>=mb+3?'wäre sofort eine Verstärkung':p.ovr>=mb-3?'passt ins Team':p.pot>=mb+3?'ist ein Talent für die Zukunft':'ist eher nicht gut genug';
- msg('Scoutbericht',`${p.n} (${DPN[dpOf(p)]}, ${p.age} J., ${cn(p.club)}): Stärke ${p.ovr}, Potenzial ${'★'.repeat(ps)}${'☆'.repeat(5-ps)}, Charakter: ${CHR[p.chr]}. Fazit: ${fit}. Marktwert ${fm(val(p))}.`,'news')}
+ msg('Scoutbericht',`${p.n} (${DPN[dpOf(p)]}, ${p.age} J., ${cn(p.club)}): Stärke ${p.ovr}, Potenzial ${starTxt(p.pot)}, Charakter: ${CHR[p.chr]}. Fazit: ${fit}. Marktwert ${fm(val(p))}.`,'news')}
 function slToggle(id){scInit();const i=S.sl.indexOf(id);if(i>=0)S.sl.splice(i,1);else S.sl.push(id)}
 function scHire(i){scInit();const s=S.scp[i];if(!s||S.sco.length>=3)return;S.sco.push({n:s.n,q:s.q,reg:'ALL',wage:s.wage});S.scp.splice(i,1);msg('Scout eingestellt',`${s.n} gehört jetzt zu deinem Scouting-Team. Gib ihm unter Markt → Scouts eine Region.`,'news')}
 function scFire(i){scInit();const s=S.sco[i];if(!s)return;const k=Math.round(s.wage*0.5);S.C[S.uc].bal-=k;S.fin.wages+=k;S.sco.splice(i,1)}

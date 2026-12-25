@@ -1407,25 +1407,20 @@ function ytRec(ci,id){const y=ytOf(ci).find(x=>x.id===id);if(!y)return;const ii=
  <label class=fl>Wohin soll er kommen?<select id=yd>${y.age<=18?'<option value=u19>In deine U19</option>':''}${ii!=null?'<option value=ii>In die II. Mannschaft (Profivertrag)</option>':''}<option value=a>In die 1. Mannschaft (Profivertrag)</option></select></label>
  <label class=fl>Gehalt pro Jahr (${MUL()})<input id=yw inputmode=decimal value="${fmIn(yExpW(y,d0))}"></label>
  <p class=mu id=ywh>Erwartet etwa ${fm(yExpW(y,'u19'))} in der U19, ${fm(yExpW(y,'a'))} mit Profivertrag. Mehr Gehalt und echte Perspektive (Profikader, wenn er gut genug ist) erhöhen die Chance.</p>
- <label class=fl>Ausbildungsentschädigung an ${esc(S.C[ci].n)} (${MUL()})<input id=yf inputmode=decimal value="${fmIn(ask)}"></label>
- <p class=mu>Der Verein verlangt ${fm(ask)}. Weniger bieten ist möglich, aber riskant.</p>
+ <p>Ausbildungsentschädigung an ${esc(S.C[ci].n)}: <b>${fm(ask)}</b></p>
  <p id=yres class=res></p><button class="btn" style="width:100%" data-act=yoff data-ci=${ci} data-v=${y.id}>Angebot abgeben</button>
  <button class="btn s" style="width:100%;margin-top:8px" data-act=tsq data-ci=${ci} data-v=u19>Zurück</button>`)}
 function yOffer(ci,id){const y=ytOf(ci).find(x=>x.id===id),c=S.C[S.uc],say=t=>{const r=document.getElementById('yres');if(r)r.innerHTML=t};if(!y)return;
- const d=(document.getElementById('yd')||{}).value||'u19',u=MU(),w=Math.round(pNum((document.getElementById('yw')||{}).value)*u),fee=Math.round(pNum((document.getElementById('yf')||{}).value)*u),ask=yAsk(ci,y);
- if(!S.ytc||S.ytc.s!==S.season)S.ytc={s:S.season,n:0};
- if(S.ytc.n>=4)return say('<b class=t-r>Diese Saison hast du schon 4 Jugendspieler von anderen Vereinen geholt.</b> Mehr geht erst nächste Saison.');
+ const d=(document.getElementById('yd')||{}).value||'u19',u=MU(),w=Math.round(pNum((document.getElementById('yw')||{}).value)*u),ask=yAsk(ci,y),fee=ask;
  if(y.nope===S.season)return say(`<b class=t-r>${esc(y.n)} hat schon abgesagt.</b> Diese Saison will er nicht mehr verhandeln.`);
  if(y.cnope===S.season)return say(`<b class=t-r>${esc(S.C[ci].n)} gibt ihn diese Saison nicht ab.</b>`);
  if(base(S.C[ci].rep)-base(c.rep)>15)return say(`<b class=t-r>Kein Interesse.</b> ${esc(S.C[ci].n)} ist für ${esc(y.n)} eine ganz andere Liga – er wechselt nicht zu dir.`);
  if(d==='u19'&&S.YT&&S.YT.length>=20)return say('Deine U19 ist voll (20 Spieler).');
  if(d!=='u19'&&squad(d==='ii'?uc2():S.uc).length>=KMAX)return say('Der Kader ist voll.');
  if(!(w>0))return say('Gib ein Gehalt ein.');if(c.bal<fee)return say(`<b class=t-r>Zu wenig Geld</b> für ${fm(fee)}.`);
- if(fee<ask*0.75)return say(`<b class=t-r>${esc(S.C[ci].n)} lehnt ab.</b> Das Angebot ist viel zu niedrig – sie wollen ${fm(ask)}.`);
- if(fee<ask&&R()<0.5)return say(`<b class=t-r>${esc(S.C[ci].n)} lehnt ab</b> und besteht auf ${fm(ask)}. Du kannst nachbessern.`);
- if(ytTop(ci,y)&&fee<ask*1.4&&R()<0.35){y.cnope=S.season;save();return say(`<b class=t-r>${esc(S.C[ci].n)} blockt ab.</b> Ihr größtes Talent geben sie diese Saison nicht her.`)}
+ if(ytTop(ci,y)&&R()<0.35){y.cnope=S.season;save();return say(`<b class=t-r>${esc(S.C[ci].n)} blockt ab.</b> Ihr größtes Talent geben sie diese Saison nicht her.`)}
  const ch=yChance(ci,y,d,w);if(R()>=ch){y.nope=S.season;save();return say(`<b class=t-r>${esc(y.n)} sagt ab.</b> ${pick(['Er will bei seinem Verein bleiben.','Er sieht bei dir keine Perspektive.','Seine Familie will nicht, dass er jetzt wechselt.','Er hat ein besseres Angebot.'])}`)}
- c.bal-=fee;S.fin.buys+=fee;S.YO[ci]=ytOf(ci).filter(x=>x!==y);S.ytc.n++;let wo;
+ c.bal-=fee;S.fin.buys+=fee;S.YO[ci]=ytOf(ci).filter(x=>x!==y);let wo;
  if(d==='u19'){ytInit();y.w=w;delete y.nope;delete y.cnope;S.YT.push(y);wo='deine U19'}
  else{const tc=d==='ii'?uc2():S.uc,p=genP(y.pos,y.ovr,tc,y.age,y.na);Object.assign(p,{n:y.n,ovr:y.ovr,pot:y.pot,chr:y.chr,con:3,mor:85,join:S.season,wage:w});wo=d==='ii'?'die II. Mannschaft':'den Profikader'}
  msg('Jugendtalent verpflichtet',`${y.n} (${dpOf(y)}, ${y.age} J.) wechselt von ${S.C[ci].n} in ${wo}. Ausbildungsentschädigung ${fm(fee)}, Gehalt ${fm(w)} pro Jahr.`,'news');save();render();sheetTeam(ci,'u19');say(`<b class=t-g>Zusage! ${esc(y.n)} kommt in ${wo}.</b>`)}

@@ -1867,6 +1867,7 @@ function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp
 
 // ---------- Eingaben ----------
 function importFile(f){f.text().then(async t=>{if(t.startsWith('gz:'))t=await ungz(t.slice(3));const o=unpack(JSON.parse(t));if(!o)throw 0;S=o;IDX=null;save();U.tab='buero';U.lsel=String(S.C[S.uc].lg);render()}).catch(()=>{const r=$('#dlres');if(r)r.textContent='Die Datei konnte nicht geladen werden.'})}
+window.addEventListener('error',e=>{try{let d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';document.body.appendChild(d)}const st=(e.error&&e.error.stack||'').split('\n').slice(0,4).map(x=>x.trim().replace(/\(.*\//,'(').slice(0,90)).join('<br>');d.innerHTML=`<b>Fehler – bitte Screenshot an Claude schicken</b><div>${String(e.message).slice(0,200)}</div><small>${st}</small><small>${S&&S.cal&&S.cal[S.ev]?'ev '+S.ev+' · '+new Date(S.cal[S.ev].t).toISOString().slice(0,10)+' · e='+S.cal[S.ev].e:''}</small><button onclick="this.parentNode.remove()">OK</button>`}catch(_){}});
 document.addEventListener('click',e=>{if(U.noClick&&Date.now()-U.noClick<350){U.noClick=0;return}const b=e.target.closest('[data-act]');if(!b){if(e.target.id==='back')closeSheet();return}if(b.disabled)return;const a=b.dataset.act,id=+b.dataset.id,v=b.dataset.v;
  switch(a){
  case 'tab':U.tab=b.dataset.tab;U.ng=0;render();scrollTo(0,0);break;

@@ -464,7 +464,7 @@ const traitTxt=p=>[isKopf(p)?'Kopfballstark':'',isFrei(p)?'Freistoßspezialist':
 const HW={TW:0,IV:2.4,AV:.6,DM:1,ZM:.6,OM:.5,FL:.5,ST:2.6};
 function spTaker(T){const of=onField(T).filter(o=>o.sp!=='TW');if(!of.length)return null;return of.slice().sort((a,b)=>(eff(S.P[b.id],b.sp)+(isFrei(S.P[b.id])?12:0)+(['OM','ZM','FL'].includes(b.sp)?4:0))-(eff(S.P[a.id],a.sp)+(isFrei(S.P[a.id])?12:0)+(['OM','ZM','FL'].includes(a.sp)?4:0)))[0]}
 const hasVAR=ci=>{const L=lgOf(ci);return L.tier===1&&CO[L.co].m>=0.3};
-function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.05);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.25:0.05));M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
+function goalFx(M,s,id,txt,extra){const T=M.t[s],O=M.t[1-s];M.sot[s]++;M.g[s]++;if(id!=null){S.P[id].st.g++;M.rt[id]+=1}onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));M.ev.push({m:M.min,s,t:'goal',txt,p:id,...(extra||{})})}
 function corner(M,s,r){const T=M.t[s],O=M.t[1-s],tk=spTaker(T);if(!tk)return;const of=onField(T).filter(o=>o.id!==tk.id&&o.sp!=='TW');if(!of.length)return;
  const h=wpick(of,o=>HW[o.sp]*(isKopf(S.P[o.id])?2.6:1)*(eff(S.P[o.id],o.sp)/60)**1.2),hp=S.P[h.id],conv=cl(0.032*(eff(hp,h.sp)/65)**1.5*(isKopf(hp)?1.5:1)*(r[s].a/r[1-s].d)**0.8*(M.wf||1),0.01,0.09);mst(M,'ck',s);mxg(M,s,conv);
  if(R()<conv){M.sh[s]++;S.P[tk.id].st.as++;M.rt[tk.id]+=0.6;goalFx(M,s,h.id,`TOR für ${S.C[T.ci].n}! Ecke von ${nm(tk.id)}, ${nm(h.id)} köpft zum ${M.g[0]+(s===0?1:0)}:${M.g[1]+(s===1?1:0)} ein!`,{sp:1})}
@@ -489,7 +489,7 @@ function shot(M,s,r){const T=M.t[s],O=M.t[1-s],conv=cl(0.099*(r[s].a/r[1-s].d)**
  const o=wpick(onField(T),o=>SW[o.sp]*(eff(S.P[o.id],o.sp)/60)**1.3/(1+S.P[o.id].st.g/14));if(!o)return;const p=S.P[o.id];M.sh[s]++;const gk=onField(O).find(x=>x.sp==='TW');
  if(R()<conv*(M.wf||1)){M.sot[s]++;M.g[s]++;p.st.g++;M.rt[o.id]+=1;let at='';
   if(R()<0.75){const a=wpick(onField(T).filter(x=>x.id!==o.id),x=>AW[x.sp]);if(a){S.P[a.id].st.as++;M.rt[a.id]+=0.6;at=' – Vorlage: '+nm(a.id)}}
-  onField(T).forEach(x=>M.rt[x.id]+=0.05);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.25:0.05));
+  onField(T).forEach(x=>M.rt[x.id]+=0.03);onField(O).forEach(x=>M.rt[x.id]-=(['TW','IV','AV'].includes(x.sp)?0.18:0.03));
   ev(M,s,'goal',`TOR für ${S.C[T.ci].n}! ${nm(o.id)} trifft zum ${M.g[0]}:${M.g[1]}${at}`,o.id)}
  else if(R()<0.4){M.sot[s]++;if(gk){M.rt[gk.id]+=0.15;if(R()<0.6)ev(M,s,'ch',pick([`Starke Parade von ${nm(gk.id)} gegen ${nm(o.id)}!`,`${nm(gk.id)} ist zur Stelle und hält den Schuss von ${nm(o.id)}.`,`Kopfball von ${nm(o.id)} – ${nm(gk.id)} pariert.`]))}}
  else if(R()<0.45)ev(M,s,'ch',pick([`${nm(o.id)} zieht ab – knapp vorbei.`,`${nm(o.id)} köpft über das Tor.`,`Der Schuss von ${nm(o.id)} wird geblockt.`,`${nm(o.id)} trifft nur den Pfosten!`,`Freistoß von ${nm(o.id)} – über die Latte.`]))}
@@ -520,7 +520,7 @@ function fastSim(f){oppScout(f);const A=team(f.h,f.nt?0:1,1),B=team(f.a,0,1),M={
   {const yc={};for(let k=0;k<6;k++){if(R()>=0.27*tcard(T))continue;const o=wpick(of,o=>CW[o.sp]);if(!o)continue;const p=S.P[o.id];if(yc[o.id]){if(R()<0.5){p.sus=Math.max(p.sus,2);M.rt[o.id]-=1.5;M.ev.push({m:ri(50,90),s,t:'rc',txt:`Gelb-Rot für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}continue}yc[o.id]=1;M.rt[o.id]-=0.3;p.yc++;if(p.yc>=5){p.yc=0;p.sus=Math.max(p.sus,2)}}}
   if(R()<0.035*tcard(T)){const o=wpick(of,o=>CW[o.sp]);if(o){S.P[o.id].sus=Math.max(S.P[o.id].sus,ri(1,3)+1);M.rt[o.id]-=1.5;M.ev.push({m:ri(20,90),s,t:'rc',txt:`Rote Karte für ${nm(o.id)} (${S.C[T.ci].s})`,p:o.id})}}
   if(R()<0.063&&of.length){const o=pick(of),p=S.P[o.id],j=R()<0.06?INJ[5]:pick(INJ.slice(0,5)),d=ri(j[1],j[2]);p.inj=d+1;p.injn=j[0];M.ev.push({m:ri(1,90),s,t:'inj',txt:`${nm(o.id)} verletzt (${j[0]}, ca. ${d} Spiele)`})}});
- [A,B].forEach((T,s)=>onField(T).forEach(x=>{M.rt[x.id]+=M.g[s]*0.05-M.g[1-s]*(['TW','IV','AV'].includes(x.sp)?0.25:0.05)}));
+ [A,B].forEach((T,s)=>onField(T).forEach(x=>{M.rt[x.id]+=M.g[s]*0.03-M.g[1-s]*(['TW','IV','AV'].includes(x.sp)?0.18:0.03)}));
  if((f.ko&&M.g[0]===M.g[1])||(f.leg===2&&M.g[0]+f.p1[0]===M.g[1]+f.p1[1]))M.pw=R()<0.5?0:1;M.ev.sort((a,b)=>a.m-b.m);return M}
 function cpAdd(ci,v){if(!S.cpt)return;const id=CO[lgOf(ci).co].id;S.cpt[id]=(S.cpt[id]||0)+v}
 function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){const wg={cl:1,el:0.7,ecl:0.5,q:0.4}[f.cp]??0.5,d=Math.sign(f.hg-f.ag);if(d>0)ipAdd(f.h,0.25*wg);else if(d<0)ipAdd(f.a,0.25*wg);else{ipAdd(f.h,0.1*wg);ipAdd(f.a,0.1*wg)}}if(f.cp&&f.cp!=='cup'){const m=f.cp==='q'?0.5:1,d=Math.sign(f.hg-f.ag);cpAdd(f.h,(d>0?2:d===0?1:0)*m);cpAdd(f.a,(d<0?2:d===0?1:0)*m)}if(f.leg===2){const a=f.hg+f.p1[0],b=f.ag+f.p1[1];if(a!==b)f.w=a>b?f.h:f.a;else{f.pen=1;f.w=M.pw===1?f.a:f.h}}if(f.ko){if(f.hg!==f.ag)f.w=f.hg>f.ag?f.h:f.a;else{f.pen=1;f.w=M.pw===1?f.a:f.h}}
@@ -530,8 +530,8 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   const sq=squad(T.ci),cut=sq.map(p=>p.ovr).sort((a,b)=>b-a)[10]||0;
   const OT=M.t[1-s],oq=(()=>{const a=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60);return a.length?a.reduce((x,y)=>x+y,0)/a.length:60})(),xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
   sq.forEach(p=>{if(p.id in M.rt){const ix=(T.on||[]).indexOf(p.id),sp=ix>=0?T.slots[ix]:p.pos,G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
-   let ro=(G==='d'?(ga===0?0.5:ga===1?0.15:ga===2?-0.15:-0.45):G==='a'?(gf===0?-0.3:gf>=3?0.3:0.05):cl(xd*0.25,-0.4,0.4))+cl((p.ovr-oq)*0.02,-0.5,0.5)+(p.fit<70?-0.25:0)+(R()+R()+R()-1.5)*0.5;
-   let r=M.rt[p.id]+0.6+rr*0.25+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.9)*1.3,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+   let ro=(G==='d'?(ga===0?0.25:ga===1?0.08:ga===2?-0.08:-0.25):G==='a'?(gf===0?-0.15:gf>=3?0.15:0):cl(xd*0.12,-0.2,0.2))+cl((p.ovr-oq)*0.015,-0.3,0.3)+(p.fit<70?-0.2:0)+(R()+R()+R()-1.5)*0.65;
+   let r=M.rt[p.id]+0.6+rr*0.05+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.9)*1.3,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------

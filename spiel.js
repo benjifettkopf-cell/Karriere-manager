@@ -1430,15 +1430,15 @@ function vLiga(){const sel=U.lsel||String(S.C[S.uc].lg),eu=`<optgroup label="Eur
  const lv=U.lgv||'tab',b=sel==='me'?meView():sel==='uefa'?uefaView():sel==='cup'?cupView():sel==='cq'?qualiView():CPS.includes(sel)?euroView(sel):leagueView(S.L[+sel]);
  return `<section class=card><h2>Wettbewerbe · ${yy(S.season)}</h2>${lgSelect('lsel',sel).replace('</select>',eu+'</select>')}${b}</section>`}
 const tSq=ci=>squad(ci).filter(p=>p.ln==null||p.club===ci);
-const tXI=ci=>{const sq=tSq(ci).sort((a,b)=>ovM(b)-ovM(a)),gk=sq.find(p=>p.pos==='TW');return (gk?[gk]:[]).concat(sq.filter(p=>p!==gk&&p.pos!=='TW').slice(0,gk?10:11))};
-function tEst(ci){let lo=0,hi=0;tXI(ci).forEach(p=>{const r=ovR(p);lo+=r[0];hi+=r[1]});return{lo,hi,m:(lo+hi)/2,ex:lo===hi}}
+const tXI=ci=>{const sq=tSq(ci).sort((a,b)=>b.ovr-a.ovr),gk=sq.find(p=>p.pos==='TW');return (gk?[gk]:[]).concat(sq.filter(p=>p!==gk&&p.pos!=='TW').slice(0,gk?10:11))};
+function tEst(ci){let lo=0,hi=0;tXI(ci).forEach(p=>{lo+=p.ovr;hi+=p.ovr});return{lo,hi,m:(lo+hi)/2,ex:lo===hi}}
 function tRanks(L){const a=L.clubs.map(i=>[i,tEst(i)]).sort((x,y)=>y[1].m-x[1].m),o={};a.forEach(([i,e],k)=>o[i]={...e,rk:k+1});return o}
 const tShort=e=>e.ex?String(e.lo):'~'+Math.round(e.m);
 function sheetTeam(ci){const c=S.C[ci];if(!c)return;const L=S.L[c.lg],tr=tRanks(L),e=tr[ci],tp=ltable(L).findIndex(r=>r.i===ci)+1,rk=e.rk,
  sq=tSq(ci).sort((a,b)=>DPS.indexOf(dpOf(a))-DPS.indexOf(dpOf(b))||ovM(b)-ovM(a)),nk=sq.filter(p=>kn(p)<100).length;
  openSheet(`<div class=hd><h2>${esc(c.n)}</h2>${crest(ci)}</div><p class=mu>${esc(L.n)} · Tabellenplatz ${tp||'–'}</p>
  <div class=tsb><div><small>Teamstärke (beste 11)</small><b class="${e.ex?'':'est'}">${e.ex?e.lo:e.lo+'–'+e.hi}</b><em>${e.ex?'genau':'geschätzt'}</em></div><div><small>Rang nach Stärke</small><b>${e.ex?'':'ca. '}${rk}.</b><em>von ${L.clubs.length}</em></div></div>
- <p class=mu>${tp?(tp<rk?`Steht ${rk-tp} Plätze besser, als die Stärke erwarten lässt.`:tp>rk?`Steht ${tp-rk} Plätze schlechter, als die Stärke erwarten lässt.`:'Steht genau da, wo die Stärke es erwarten lässt.'):''}${nk?` ${nk} von ${sq.length} Spielern sind noch nicht komplett gescoutet, deshalb nur ein Bereich.`:''}</p>
+ <p class=mu>${tp?(tp<rk?`Steht ${rk-tp} Plätze besser, als die Stärke erwarten lässt.`:tp>rk?`Steht ${tp-rk} Plätze schlechter, als die Stärke erwarten lässt.`:'Steht genau da, wo die Stärke es erwarten lässt.'):''}${nk?` ${nk} von ${sq.length} Spielern sind noch nicht komplett gescoutet, bei denen siehst du nur einen Bereich.`:''}</p>
  <h3>Kader (${sq.length})</h3><div class=list>${sq.map(p=>`<button class=prow data-act=pl data-id=${p.id}>${faceSvg(p,'fc')}<span class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</span><span class=pm><b>${esc(p.n)}</b><small>${p.age} J.</small></span><b class="tso${kn(p)<100?' est':''}">${ovS(p)}</b></button>`).join('')}</div>`)}
 function trow(r,k,cls,tr){const e=tr&&tr[r.i];return `<div class="tr${r.i===S.uc?' me':''}${tr?' ts6':''}" data-act=tsq data-ci=${r.i}><span class="${cls||''}">${k+1}</span><span class=tn>${crest(r.i)}${esc(S.C[r.i].n)}</span><span>${r.p}</span><span>${r.gf-r.ga>0?'+':''}${r.gf-r.ga}</span>${e?`<span class="tsc${e.ex?'':' est'}">${tShort(e)}<small>${e.rk}</small></span>`:''}<b>${r.pts}</b></div>`}
 const thead=`<div class="tr th"><span>#</span><span>Verein</span><span>Sp</span><span>TD</span><span>Pkt</span></div>`;

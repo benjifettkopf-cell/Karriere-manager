@@ -1393,9 +1393,9 @@ function ytOf(ci){if(ci===S.uc){ytInit();return S.YT}S.YO=S.YO||{};if(!S.YO[ci])
 function ytSeasonO(){if(!S.YO)return;for(const ci in S.YO){const a=S.YO[ci].filter(y=>y.age<18);a.forEach(y=>{y.age++;y.ovr=Math.min(y.pot,y.ovr+ri(2,6))});const n=ri(2,4);for(let k=0;k<n;k++)a.push(ytGenC(+ci,ri(15,16)));S.YO[ci]=a}}
 const yR=y=>{const w=3,o=((parseInt(y.id.slice(1))*7919)%(2*w+1))-w,c=y.ovr+Math.round(o/2);return[Math.max(20,c-w),c+w]};
 const yPotE=y=>y.pot+((parseInt(y.id.slice(1))*104729)%9)-4;
-const yFee=(ci,y)=>rFee(Math.max(2e3,Math.pow(Math.max(0,y.pot-50),2)*150*(0.5+S.C[ci].rep/50)));
+const yFee=(ci,y)=>{const b=base(S.C[ci].rep),cat=b>=80?9e4:b>=72?6e4:b>=64?3e4:b>=58?1e4:2e3;return rFee(Math.max(1e3,cat*Math.max(1,y.age-12)*(1+Math.max(0,starsOf(y.pot)-1)*0.2)))};
 const ytTop=(ci,y)=>{const L=ytOf(ci);return L.length&&L.reduce((m,x)=>x.pot>m.pot?x:m,L[0])===y};
-const yAsk=(ci,y)=>rFee(yFee(ci,y)*(ytTop(ci,y)?1.6:1));
+const yAsk=(ci,y)=>rFee(yFee(ci,y)*(ytTop(ci,y)?1.3:1));
 function yExpW(y,d){const t={id:0,ovr:y.ovr,pot:y.pot,age:y.age,pos:y.pos,club:S.uc,na:y.na},w=wageFor(t,S.uc);return d==='u19'?Math.max(1e3,Math.round(w*0.15/1e3)*1e3):Math.max(2e3,Math.round(w*0.5/1e3)*1e3)}
 function yChance(ci,y,d,w){const gap=base(S.C[ci].rep)-base(S.C[S.uc].rep);if(gap>15)return 0;const avg=tEst(S.uc).lo/11,ex=yExpW(y,d),
  f=cl((w/ex-1)*0.5,-0.5,0.3),ps=d==='a'?(y.ovr>=avg-5?0.2:y.ovr>=avg-12?0.08:-0.05):d==='ii'?0.05:(y.age>=18?-0.1:0),tal=0.06*Math.max(0,starsOf(y.pot)-2);

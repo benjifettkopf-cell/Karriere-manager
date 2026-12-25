@@ -527,7 +527,10 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   if(t){t.p++;t.gf+=gf;t.ga+=ga;if(rr>0){t.w++;t.pts+=3}else if(!rr){t.d++;t.pts++}else t.l++;t.last=(t.last||[]).concat(rr>0?'S':rr<0?'N':'U').slice(-5)}
   if(f.cp&&!f.ko&&!f.q&&T.ci===S.uc){const E=EUP[f.cp],pz=rr>0?E.w:!rr?E.d:0;if(pz){S.C[S.uc].bal+=pz;S.fin.euro+=pz}}
   const sq=squad(T.ci),cut=sq.map(p=>p.ovr).sort((a,b)=>b-a)[10]||0;
-  sq.forEach(p=>{if(p.id in M.rt){let r=M.rt[p.id]+rr*0.3+(R()-.5)*0.8;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+  const OT=M.t[1-s],oq=(()=>{const a=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60);return a.length?a.reduce((x,y)=>x+y,0)/a.length:60})(),xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
+  sq.forEach(p=>{if(p.id in M.rt){const ix=(T.on||[]).indexOf(p.id),sp=ix>=0?T.slots[ix]:p.pos,G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
+   let ro=(G==='d'?(ga===0?0.5:ga===1?0.15:ga===2?-0.15:-0.45):G==='a'?(gf===0?-0.3:gf>=3?0.3:0.05):cl(xd*0.25,-0.4,0.4))+cl((p.ovr-oq)*0.02,-0.5,0.5)+(p.fit<70?-0.25:0)+(R()+R()+R()-1.5)*0.5;
+   let r=M.rt[p.id]+0.6+rr*0.25+ro;r=6.6+(r-6.6)*0.85;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------
@@ -958,11 +961,11 @@ const pkOf=p=>(PEAK[p.pos]||31)+(((p.id*2654435761)>>>0)%5)-2;
 const starsOf=pot=>cl(Math.floor(((pot-58)/7+1)*2)/2,0.5,5);
 const starHTML=pot=>{const s=starsOf(pot),f=Math.floor(s),h=s-f>0;return '<span class=sr>'+'<span class=stf>★</span>'.repeat(f)+(h?'<span class=sth>★</span>':'')+'<span class=ste>★</span>'.repeat(5-f-(h?1:0))+'</span>'};
 const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+' Sterne'};
-function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot){p.ovr++;n++}else if(p.pot<94&&R()<0.3){p.pot++;p.ovr++;n++}else p.xp=Math.min(p.xp,0.6)}while(p.xp<=-1){p.xp+=1;if(p.ovr>30){p.ovr--;n--}}return n}
-const ageT=a=>a<=18?0.18:a<=19?0.16:a<=21?0.12:a<=23?0.07:a<=26?0.025:0;
+function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot){p.ovr++;n++}else if(p.pot<94&&R()<(p.age<=23?0.3:0.12)){p.pot++;p.ovr++;n++}else p.xp=Math.min(p.xp,0.6)}while(p.xp<=-1){p.xp+=1;if(p.ovr>30){p.ovr--;n--}}return n}
+const ageT=a=>a<=18?0.16:a<=19?0.14:a<=21?0.1:a<=23?0.055:a<=26?0.015:0;
 const talF=p=>0.55+0.17*starsOf(p.pot);
 function devMatch(p,r,ci,oc){const perf=r-6.6,lg=oc!=null&&S.C[oc]?base(S.C[oc].rep):p.ovr,lf=p.ovr>lg+10?0.6:p.ovr>lg+5?0.8:p.ovr<lg-6?1.15:1;
- let v=ageT(p.age)*talF(p)*lf+(perf>0?perf*0.1*(p.age<=29?1:0.7)*lf:perf*0.08)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
+ let v=ageT(p.age)*talF(p)*lf+(perf>0?perf*(p.age<=23?0.1:p.age<=29?0.07:0.05)*lf:perf*0.1)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
 function trLvl(ci){return ci===S.uc?((S.fac||{}).tr||3):cl(Math.round((S.C[ci].rep-38)/12),1,5)}
 function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const a=l.clubs.filter(ci=>S.C[ci].par==null).map(ci=>{const q=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return q.length?q.reduce((x,y)=>x+y,0)/q.length:50});return a.length?a.reduce((x,y)=>x+y,0)/a.length:55});S.dvTP=S.dvTP||{};
  S.C.forEach((c,ci)=>{UD[ci]=(c.t.p||0)-(mid?0:(S.dvTP[ci]||0))});

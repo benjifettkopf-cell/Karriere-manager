@@ -965,7 +965,7 @@ function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot
 const ageT=a=>a<=18?0.16:a<=19?0.14:a<=21?0.1:a<=23?0.055:a<=26?0.015:0;
 const talF=p=>0.55+0.17*starsOf(p.pot);
 function devMatch(p,r,ci,oc){const perf=(r-6.9)*1.15,lg=oc!=null&&S.C[oc]?base(S.C[oc].rep):p.ovr,lf=p.ovr>lg+10?0.6:p.ovr>lg+5?0.8:p.ovr<lg-6?1.15:1;
- const gp=p.age<=23?1+Math.min(1,Math.max(0,p.pot-p.ovr)/18)*0.35:1;let v=ageT(p.age)*0.55*talF(p)*lf*gp+(perf>0?perf*(p.age<=23?0.1*gp:p.age<=29?0.07:0.05)*lf:perf*0.13)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);if(p.ln!=null&&p.ln!==ci&&p.age<=23&&v>0)v*=1.2;pxp(p,v)}
+ const gp=p.age<=23?1+Math.min(1,Math.max(0,p.pot-p.ovr)/18)*0.35:1;let v=ageT(p.age)*0.55*talF(p)*lf*gp+(perf>0?perf*(p.age<=23?0.1*gp:p.age<=29?0.07:0.05)*lf:perf*0.13)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
 function trLvl(ci){return ci===S.uc?((S.fac||{}).tr||3):cl(Math.round((S.C[ci].rep-38)/12),1,5)}
 function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const a=l.clubs.filter(ci=>S.C[ci].par==null).map(ci=>{const q=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return q.length?q.reduce((x,y)=>x+y,0)/q.length:50});return a.length?a.reduce((x,y)=>x+y,0)/a.length:55});S.dvTP=S.dvTP||{};
  S.C.forEach((c,ci)=>{UD[ci]=(c.t.p||0)-(mid?0:(S.dvTP[ci]||0))});
@@ -1576,7 +1576,7 @@ function loanOut(pid){const p=S.P[pid];if(!winOpen())return say2('Das Transferfe
  <small>Rolle: <b>${LROLE[o.role]}</b> · Leihgebühr <b>${o.fee?fm(o.fee):'keine'}</b> · zahlt <b>${Math.round(o.ws*100)} %</b> vom Gehalt</small>
  <div class=lnf><label><input type=checkbox id=lg${o.i}> Einsatzgarantie</label><label>Kaufoption (${MUL()}) <input id=lb${o.i} inputmode=decimal placeholder="keine"></label></div>
  <button class="btn s" data-act=lacc data-id=${pid} data-v=${o.i}>An ${esc(S.C[o.i].n)} verleihen</button></div>`).join('')}</div>`:'<p class=mu>Gerade will ihn kein Verein ausleihen.</p>'}
- <p id=lres class=res></p><p class=mu>Bei Einsatzgarantie muss er spielen, wenn er fit ist – nicht jeder Verein macht das mit. Eine Kaufoption zieht der Verein am Saisonende, wenn er überzeugt hat. Zurückholen kannst du ihn jederzeit gegen eine Entschädigung. Spieler, die viel spielen, entwickeln sich bei der Leihe meist gut.</p>
+ <p id=lres class=res></p><p class=mu>Bei Einsatzgarantie muss er spielen, wenn er fit ist – nicht jeder Verein macht das mit. Eine Kaufoption zieht der Verein am Saisonende, wenn er überzeugt hat. Zurückholen kannst du ihn jederzeit gegen eine Entschädigung. Wie gut er sich entwickelt, hängt davon ab, wie viel und wie gut er spielt.</p>
  <button class="btn s" style="width:100%" data-act=pl data-id=${pid}>Zurück</button>`)}
 function loanAcc(pid,ci){const p=S.P[pid],o=loanInt(pid).find(x=>x.i===ci),c=S.C[S.uc],say=t=>{const r=document.getElementById('lres');if(r)r.innerHTML=t};if(!o||p.ln!=null)return;
  const g=(document.getElementById('lg'+ci)||{}).checked,bo=Math.round(pNum((document.getElementById('lb'+ci)||{}).value)*MU()),h=lnH(+pid,ci,S.season+2);

@@ -158,7 +158,7 @@ const QPN={clc:'CL-Quali · Meisterweg',cll:'CL-Quali · Ligaweg',elm:'EL-Qualif
 const GP=[[[0,1],[2,3]],[[2,0],[1,3]],[[0,3],[2,1]],[[1,0],[3,2]],[[0,2],[3,1]],[[3,0],[1,2]]];
 const RN={6:'Achtelfinale',7:'Viertelfinale',8:'Halbfinale',9:'Finale'};
 const QE=8,QN=['1. Qualifikationsrunde','2. Qualifikationsrunde','3. Qualifikationsrunde','Play-offs'],QP=[3e5,5e5,8e5,1.5e6];
-const PK=['id','n','na','age','pos','ovr','pot','fit','form','mor','con','club','inj','injn','sus','yc','lst','wage','noext','chr','goal','prom','tk','ss','join','ln','lnt','ll','lp','alt','op','dv','tr','so','rc','opt','rl','fu','ri','ap','mp','fa','dp','ald','lr','sx','tkl','tkm','vtw'];
+const PK=['id','n','na','age','pos','ovr','pot','fit','form','mor','con','club','inj','injn','sus','yc','lst','wage','noext','chr','goal','prom','tk','ss','join','ln','lnt','ll','lp','alt','op','dv','tr','so','rc','opt','rl','fu','ri','ap','mp','fa','dp','ald','lr','sx','tkl','tkm','vtw','xp','ck','pck'];
 let S=null,LIVE=null,IDX=null;const U={tab:'buero',lg:'tab',eg:'lp',qp:'',lgmd:-1,lsel:'',sort:'pos',mpos:'',mmax:'',mq:'',msort:'ovr',mlg:'',open:null,sl:String(LGS.findIndex(l=>l.n==='Bundesliga'))};
 
 // ---------- Helfer ----------
@@ -527,7 +527,7 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   if(t){t.p++;t.gf+=gf;t.ga+=ga;if(rr>0){t.w++;t.pts+=3}else if(!rr){t.d++;t.pts++}else t.l++;t.last=(t.last||[]).concat(rr>0?'S':rr<0?'N':'U').slice(-5)}
   if(f.cp&&!f.ko&&!f.q&&T.ci===S.uc){const E=EUP[f.cp],pz=rr>0?E.w:!rr?E.d:0;if(pz){S.C[S.uc].bal+=pz;S.fin.euro+=pz}}
   const sq=squad(T.ci),cut=sq.map(p=>p.ovr).sort((a,b)=>b-a)[10]||0;
-  sq.forEach(p=>{if(p.id in M.rt){let r=M.rt[p.id]+rr*0.3+(R()-.5)*0.8;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+  sq.forEach(p=>{if(p.id in M.rt){let r=M.rt[p.id]+rr*0.3+(R()-.5)*0.8;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------
@@ -568,7 +568,7 @@ function jobOffers(lo,hi,n){p4Init();const me=Math.round((S.C[S.uc].rep+45+S.mr*
 function postEvent(e,fx){S.dn=null;const k=S.cal[e].e,playing=new Set();fx.forEach(f=>{playing.add(f.h);playing.add(f.a)});
  const FA=S.fac||{tr:3,yo:3,me:3},tr=S.train,rec={Leicht:36,Normal:31,Hart:25}[tr.int]+(tr.focus==='Kondition'?5:0),dev={Leicht:.7,Normal:1,Hart:1.4}[tr.int]*(0.85+0.075*FA.tr),ir={Leicht:.6,Normal:1,Hart:1.6}[tr.int];
  for(const id in S.P){const p=S.P[id];if(p.club<0)continue;if(p.inj>0){p.inj--;if(p.inj>0&&p.club===S.uc&&R()<(FA.me-1)*0.1)p.inj--;if(!p.inj){if(p.club===S.uc&&p.injn)msg(`${p.n} ist wieder fit`,`${p.n} hat ${p.injn==='Trainingsverletzung'?'seine Trainingsverletzung':'die Verletzung ('+p.injn+')'} auskuriert und steht wieder zur Verfügung.`,'news');p.injn=''}}if(p.sus>0&&playing.has(p.club))p.sus--;const u=p.club===S.uc;p.fit=Math.min(100,p.fit+(u?rec:31));
-  if(p.ovr<p.pot&&R()<(p.age<=21?0.05:p.age<=24?0.032:0.01)*(u?dev:1)*(p.st.a>0?1.2:0.8)*0.6*(0.55+0.17*starsOf(p.pot)))p.ovr++;
+  {let v=ageT(p.age)*0.25*talF(p)*(u?dev:1);if(p.age>=30)v-=(p.age-29)*0.012;if(p.age>=34)v-=0.01;if(v)pxp(p,v)}
   if(false&&p.ss===S.season&&p.ovr<p.pot&&R()<(p.st.a>0?0.2:0.1)*(u?dev:1)){p.ovr++;if(u&&R()<0.25)msg('Shooting Star',`${p.n} macht große Fortschritte und hat jetzt Stärke ${p.ovr}.`,'news')}
   if(u&&p.inj===0&&R()<0.003*ir*(1.2-0.1*FA.me)){const d=ri(1,3);p.inj=d;p.injn='Trainingsverletzung';msg('Verletzung im Training',`${p.n} hat sich im Training verletzt und fällt ca. ${d} ${d>1?'Spiele':'Spiel'} aus.`)}}
  {const r2=uc2(),rf=r2==null?null:fx.find(f=>(f.h===r2||f.a===r2)&&f.hg!=null);if(rf){S.inbox=S.inbox.filter(m=>!m.title.startsWith('Reserve: '));msg(`Reserve: ${S.C[rf.h].n} – ${S.C[rf.a].n} ${rf.hg}:${rf.ag}`,`Deine zweite Mannschaft hat ${(rf.h===r2?rf.hg-rf.ag:rf.ag-rf.hg)>0?'gewonnen':rf.hg===rf.ag?'unentschieden gespielt':'verloren'}. ${S.C[rf.h].n} – ${S.C[rf.a].n} ${rf.hg}:${rf.ag}.`,'news')}}
@@ -958,6 +958,11 @@ const pkOf=p=>(PEAK[p.pos]||31)+(((p.id*2654435761)>>>0)%5)-2;
 const starsOf=pot=>cl(Math.floor(((pot-58)/7+1)*2)/2,0.5,5);
 const starHTML=pot=>{const s=starsOf(pot),f=Math.floor(s),h=s-f>0;return '<span class=sr>'+'<span class=stf>★</span>'.repeat(f)+(h?'<span class=sth>★</span>':'')+'<span class=ste>★</span>'.repeat(5-f-(h?1:0))+'</span>'};
 const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+' Sterne'};
+function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot){p.ovr++;n++}else if(p.pot<94&&R()<0.3){p.pot++;p.ovr++;n++}else p.xp=Math.min(p.xp,0.6)}while(p.xp<=-1){p.xp+=1;if(p.ovr>30){p.ovr--;n--}}return n}
+const ageT=a=>a<=18?0.18:a<=19?0.16:a<=21?0.12:a<=23?0.07:a<=26?0.025:0;
+const talF=p=>0.55+0.17*starsOf(p.pot);
+function devMatch(p,r,ci,oc){const perf=r-6.6,lg=oc!=null&&S.C[oc]?base(S.C[oc].rep):p.ovr,lf=p.ovr>lg+10?0.6:p.ovr>lg+5?0.8:p.ovr<lg-6?1.15:1;
+ let v=ageT(p.age)*talF(p)*lf+(perf>0?perf*0.1*(p.age<=29?1:0.7)*lf:perf*0.08)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
 function trLvl(ci){return ci===S.uc?((S.fac||{}).tr||3):cl(Math.round((S.C[ci].rep-38)/12),1,5)}
 function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const a=l.clubs.filter(ci=>S.C[ci].par==null).map(ci=>{const q=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return q.length?q.reduce((x,y)=>x+y,0)/q.length:50});return a.length?a.reduce((x,y)=>x+y,0)/a.length:55});S.dvTP=S.dvTP||{};
  S.C.forEach((c,ci)=>{UD[ci]=(c.t.p||0)-(mid?0:(S.dvTP[ci]||0))});
@@ -971,14 +976,14 @@ function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const
   else if(age>pk){const perf=cl((avgR-6.6)*0.6,-0.3,0.7)*(share>0.4?1:0.3);g=-((age-pk)*0.35+0.3)*(share>0.5?0.85:1.1)+perf;why=perf>0.4&&g>-0.2?'Starke Saison trotz Alter':'Alter';}
   else{g=cl((avgR-6.5)*0.6,-0.4,0.7)*(share>0.4?1:0.4)+moodB(p.mor)*0.08-0.2;why=g>0.3?'Starke Leistungen':g<-0.2?'Schwache Leistungen':''}
   if(p.inj>=25){g-=0.6;why='Lange Verletzung'}
-  let d=Math.round(g+(R()-0.5)*1.1);if(d>0)d=Math.min(d,Math.max(0,p.pot-p.ovr));if(age<=23&&d<0&&why!=='Lange Verletzung')d=Math.max(d,R()<0.3?-1:0);d=cl(d,-4,4);
+  let d=Math.round(g*0.25+(R()-0.5)*0.6);if(d>0)d=Math.min(d,Math.max(0,p.pot-p.ovr));if(age<=23&&d<0&&why!=='Lange Verletzung')d=Math.max(d,R()<0.3?-1:0);d=cl(d,-4,4);
   p.ovr=cl(p.ovr+d,30,99);if(why==='Kaum Spielpraxis'&&d>0)why='Gutes Training';else if(why==='Entwicklung'&&d<=0)why='Stagniert';else if(!why)why=d>0?'Gute Form':'Formtief';
   if(!mid&&age<=23){if(share>=0.5&&avgR>=6.95&&p.pot<94&&R()<(0.18+(avgR-6.95)*0.6)*(p.pot>=88?0.25:p.pot>=84?0.6:1)){p.pot=Math.min(94,p.pot+(p.pot>=88?2:ri(3,4)));if(p.ovr>=p.pot-1&&p.pot<88)p.pot=Math.min(94,p.pot+2);why='Talent gestiegen'}
    else if(age>=19&&share<0.12&&R()<0.22){p.pot=Math.max(p.ovr,p.pot-ri(3,4));why='Talent gesunken'}}
   if(!mid&&age<=25&&age>=18&&p.ovr>=p.pot-1&&p.pot<88&&share>=0.45&&avgR>=6.8&&why!=='Talent gestiegen'&&R()<0.3){p.pot=Math.min(94,p.pot+ri(2,4));why='Talent gestiegen'}
-  p.pot=Math.max(p.pot,p.ovr);p.tr=p.ovr-o0;
+  p.pot=Math.max(p.pot,p.ovr);const oc=p.ck??o0,pc=p.pck??p0;p.tr=p.ovr-oc;p.ck=p.ovr;p.pck=p.pot;
   if(mid)p.dv={a:p.st.a,r:p.st.r};else p.dv=null;
-  if(p.club===S.uc&&(p.ovr!==o0||p.pot!==p0))rep.push([p.id,o0,p.ovr,p0,p.pot,why])}
+  {const tt=p.ovr-oc;if(tt>0&&['Stagniert','Formtief','Schwache Leistungen','Alter'].includes(why))why=avgR>=6.9?'Starke Leistungen':'Training & Spielpraxis';else if(tt<0&&['Entwicklung','Gute Form','Gutes Training','Starke Leistungen','Starke Hinrunde','Starke Rückrunde'].includes(why))why=age>30?'Alter':'Schwache Leistungen';else if(tt>0&&why==='Kaum Spielpraxis')why='Training';}if(p.club===S.uc&&(p.ovr!==oc||p.pot!==pc))rep.push([p.id,oc,p.ovr,pc,p.pot,why])}
  if(mid){S.C.forEach((c,ci)=>S.dvTP[ci]=c.t.p||0);S.dvH=S.season}else S.dvTP={};
  rep.sort((a,b)=>(b[2]-b[1])-(a[2]-a[1])||(b[4]-b[3])-(a[4]-a[3]));
  S.dvRep={k:mid?'Hinrunde':'Rückrunde',s:S.season,rows:rep};S.dvPop=1;

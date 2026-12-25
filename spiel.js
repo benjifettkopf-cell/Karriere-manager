@@ -530,7 +530,7 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   const OT=M.t[1-s],oq=(()=>{const a=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60);return a.length?a.reduce((x,y)=>x+y,0)/a.length:60})(),xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
   sq.forEach(p=>{if(p.id in M.rt){const ix=(T.on||[]).indexOf(p.id),sp=ix>=0?T.slots[ix]:p.pos,G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
    let ro=(G==='d'?(ga===0?0.5:ga===1?0.15:ga===2?-0.15:-0.45):G==='a'?(gf===0?-0.3:gf>=3?0.3:0.05):cl(xd*0.25,-0.4,0.4))+cl((p.ovr-oq)*0.02,-0.5,0.5)+(p.fit<70?-0.25:0)+(R()+R()+R()-1.5)*0.5;
-   let r=M.rt[p.id]+0.6+rr*0.25+ro;r=6.6+(r-6.6)*0.85;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.6)*1.2,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+   let r=M.rt[p.id]+0.6+rr*0.25+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.9)*1.3,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------
@@ -964,29 +964,29 @@ const starTxt=pot=>{const s=starsOf(pot);return String(s).replace('.',',')+' Ste
 function pxp(p,v){p.xp=(p.xp||0)+v;let n=0;while(p.xp>=1){p.xp-=1;if(p.ovr<p.pot){p.ovr++;n++}else if(p.pot<94&&R()<(p.age<=23?0.3:0.12)){p.pot++;p.ovr++;n++}else p.xp=Math.min(p.xp,0.6)}while(p.xp<=-1){p.xp+=1;if(p.ovr>30){p.ovr--;n--}}return n}
 const ageT=a=>a<=18?0.16:a<=19?0.14:a<=21?0.1:a<=23?0.055:a<=26?0.015:0;
 const talF=p=>0.55+0.17*starsOf(p.pot);
-function devMatch(p,r,ci,oc){const perf=r-6.6,lg=oc!=null&&S.C[oc]?base(S.C[oc].rep):p.ovr,lf=p.ovr>lg+10?0.6:p.ovr>lg+5?0.8:p.ovr<lg-6?1.15:1;
- let v=ageT(p.age)*talF(p)*lf+(perf>0?perf*(p.age<=23?0.1:p.age<=29?0.07:0.05)*lf:perf*0.1)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
+function devMatch(p,r,ci,oc){const perf=(r-6.9)*1.15,lg=oc!=null&&S.C[oc]?base(S.C[oc].rep):p.ovr,lf=p.ovr>lg+10?0.6:p.ovr>lg+5?0.8:p.ovr<lg-6?1.15:1;
+ const gp=p.age<=23?1+Math.min(1,Math.max(0,p.pot-p.ovr)/18)*0.35:1;let v=ageT(p.age)*0.55*talF(p)*lf*gp+(perf>0?perf*(p.age<=23?0.1*gp:p.age<=29?0.07:0.05)*lf:perf*0.13)+moodB(p.mor)*0.008;if(ci===S.uc)v*=1+0.03*(trLvl(ci)-3);pxp(p,v)}
 function trLvl(ci){return ci===S.uc?((S.fac||{}).tr||3):cl(Math.round((S.C[ci].rep-38)/12),1,5)}
 function devCheck(kind){const rep=[],mid=kind==='mid',UD={},LA=S.L.map(l=>{const a=l.clubs.filter(ci=>S.C[ci].par==null).map(ci=>{const q=squad(ci).map(p=>p.ovr).sort((a,b)=>b-a).slice(0,11);return q.length?q.reduce((x,y)=>x+y,0)/q.length:50});return a.length?a.reduce((x,y)=>x+y,0)/a.length:55});S.dvTP=S.dvTP||{};
  S.C.forEach((c,ci)=>{UD[ci]=(c.t.p||0)-(mid?0:(S.dvTP[ci]||0))});
  const rank={};S.C.forEach((c,ci)=>{squad(ci).sort((a,b)=>b.ovr-a.ovr).forEach((p,k)=>rank[p.id]=k)});
  for(const id in S.P){const p=S.P[id];if(p.club<0)continue;const dv=p.dv||{a:0,r:0},a=p.st.a-(mid?0:dv.a),r=p.st.r-(mid?0:dv.r),gp=Math.max(6,UD[p.club]||0),off=isOff(S.L[S.C[p.club].lg].co)&&mid;
-  let share=off?(rank[p.id]<11?0.8:rank[p.id]<16?0.35:0.08):cl(a/gp,0,1),avgR=a>=3?r/a:6.4;if(off)avgR=6.5;
+  let share=off?(rank[p.id]<11?0.8:rank[p.id]<16?0.35:0.08):cl(a/gp,0,1),avgR=a>=3?r/a:6.7;if(off)avgR=6.8;
   const age=p.age,pk=pkOf(p),o0=p.ovr,p0=p.pot,newF=p.club>=0&&p.join===S.season&&S.L[S.C[p.club].lg].co!==(CO.findIndex(c=>c.id===p.na))&&lngFit(p,p.club)<2;let g=0,why='';
-  if(age<pk-2){const base=age<=19?1.45:age<=21?1.1:age<=23?0.7:age<=26?0.25:0.05,tf=0.92+0.04*trLvl(p.club),perf=cl((avgR-6.45)*0.7,-0.5,0.9)*(share>0.25?1:0.4),mood=moodB(p.mor)*0.12,tal=0.55+0.17*starsOf(p.pot),ex=p.ovr-(LA[S.C[p.club].lg]+4),lf=ex>0?Math.max(0.55,1-ex*0.045):ex<-8?1.08:1;
+  if(age<pk-2){const base=age<=19?1.45:age<=21?1.1:age<=23?0.7:age<=26?0.25:0.05,tf=0.92+0.04*trLvl(p.club),perf=cl((avgR-6.75)*0.7,-0.5,0.9)*(share>0.25?1:0.4),mood=moodB(p.mor)*0.12,tal=0.55+0.17*starsOf(p.pot),ex=p.ovr-(LA[S.C[p.club].lg]+4),lf=ex>0?Math.max(0.55,1-ex*0.045):ex<-8?1.08:1;
    g=base*(0.3+0.9*share)*tf*tal*lf*(newF?0.75:1)+(perf>0?perf*lf:perf)+mood;
    if(newF&&age<=23)why='Eingewöhnung im Ausland';else if(share<0.15&&age<=23)why='Kaum Spielpraxis';else if(perf>0.45)why=mid?'Starke Hinrunde':'Starke Rückrunde';else if(perf<-0.25)why='Schwache Leistungen';else if(mood>=0.24)why='Fühlt sich sehr wohl';else why='Entwicklung';}
-  else if(age>pk){const perf=cl((avgR-6.6)*0.6,-0.3,0.7)*(share>0.4?1:0.3);g=-((age-pk)*0.35+0.3)*(share>0.5?0.85:1.1)+perf;why=perf>0.4&&g>-0.2?'Starke Saison trotz Alter':'Alter';}
-  else{g=cl((avgR-6.5)*0.6,-0.4,0.7)*(share>0.4?1:0.4)+moodB(p.mor)*0.08-0.2;why=g>0.3?'Starke Leistungen':g<-0.2?'Schwache Leistungen':''}
+  else if(age>pk){const perf=cl((avgR-6.9)*0.6,-0.3,0.7)*(share>0.4?1:0.3);g=-((age-pk)*0.35+0.3)*(share>0.5?0.85:1.1)+perf;why=perf>0.4&&g>-0.2?'Starke Saison trotz Alter':'Alter';}
+  else{g=cl((avgR-6.8)*0.6,-0.4,0.7)*(share>0.4?1:0.4)+moodB(p.mor)*0.08-0.2;why=g>0.3?'Starke Leistungen':g<-0.2?'Schwache Leistungen':''}
   if(p.inj>=25){g-=0.6;why='Lange Verletzung'}
   let d=Math.round(g*0.25+(R()-0.5)*0.6);if(d>0)d=Math.min(d,Math.max(0,p.pot-p.ovr));if(age<=23&&d<0&&why!=='Lange Verletzung')d=Math.max(d,R()<0.3?-1:0);d=cl(d,-4,4);
   p.ovr=cl(p.ovr+d,30,99);if(why==='Kaum Spielpraxis'&&d>0)why='Gutes Training';else if(why==='Entwicklung'&&d<=0)why='Stagniert';else if(!why)why=d>0?'Gute Form':'Formtief';
-  if(!mid&&age<=23){if(share>=0.5&&avgR>=6.95&&p.pot<94&&R()<(0.18+(avgR-6.95)*0.6)*(p.pot>=88?0.25:p.pot>=84?0.6:1)){p.pot=Math.min(94,p.pot+(p.pot>=88?2:ri(3,4)));if(p.ovr>=p.pot-1&&p.pot<88)p.pot=Math.min(94,p.pot+2);why='Talent gestiegen'}
+  if(!mid&&age<=23){if(share>=0.5&&avgR>=7.25&&p.pot<94&&R()<(0.18+(avgR-7.25)*0.6)*(p.pot>=88?0.25:p.pot>=84?0.6:1)){p.pot=Math.min(94,p.pot+(p.pot>=88?2:ri(3,4)));if(p.ovr>=p.pot-1&&p.pot<88)p.pot=Math.min(94,p.pot+2);why='Talent gestiegen'}
    else if(age>=19&&share<0.12&&R()<0.22){p.pot=Math.max(p.ovr,p.pot-ri(3,4));why='Talent gesunken'}}
-  if(!mid&&age<=25&&age>=18&&p.ovr>=p.pot-1&&p.pot<88&&share>=0.45&&avgR>=6.8&&why!=='Talent gestiegen'&&R()<0.3){p.pot=Math.min(94,p.pot+ri(2,4));why='Talent gestiegen'}
+  if(!mid&&age<=25&&age>=18&&p.ovr>=p.pot-1&&p.pot<88&&share>=0.45&&avgR>=7.1&&why!=='Talent gestiegen'&&R()<0.3){p.pot=Math.min(94,p.pot+ri(2,4));why='Talent gestiegen'}
   p.pot=Math.max(p.pot,p.ovr);const oc=p.ck??o0,pc=p.pck??p0;p.tr=p.ovr-oc;p.ck=p.ovr;p.pck=p.pot;
   if(mid)p.dv={a:p.st.a,r:p.st.r};else p.dv=null;
-  {const tt=p.ovr-oc;if(tt>0&&['Stagniert','Formtief','Schwache Leistungen','Alter'].includes(why))why=avgR>=6.9?'Starke Leistungen':'Training & Spielpraxis';else if(tt<0&&['Entwicklung','Gute Form','Gutes Training','Starke Leistungen','Starke Hinrunde','Starke Rückrunde'].includes(why))why=age>30?'Alter':'Schwache Leistungen';else if(tt>0&&why==='Kaum Spielpraxis')why='Training';}if(p.club===S.uc&&(p.ovr!==oc||p.pot!==pc))rep.push([p.id,oc,p.ovr,pc,p.pot,why])}
+  {const tt=p.ovr-oc;if(tt>0&&['Stagniert','Formtief','Schwache Leistungen','Alter'].includes(why))why=avgR>=7.2?'Starke Leistungen':'Training & Spielpraxis';else if(tt<0&&['Entwicklung','Gute Form','Gutes Training','Starke Leistungen','Starke Hinrunde','Starke Rückrunde'].includes(why))why=age>30?'Alter':'Schwache Leistungen';else if(tt>0&&why==='Kaum Spielpraxis')why='Training';}if(p.club===S.uc&&(p.ovr!==oc||p.pot!==pc))rep.push([p.id,oc,p.ovr,pc,p.pot,why])}
  if(mid){S.C.forEach((c,ci)=>S.dvTP[ci]=c.t.p||0);S.dvH=S.season}else S.dvTP={};
  rep.sort((a,b)=>(b[2]-b[1])-(a[2]-a[1])||(b[4]-b[3])-(a[4]-a[3]));
  S.dvRep={k:mid?'Hinrunde':'Rückrunde',s:S.season,rows:rep};S.dvPop=1;
@@ -1232,7 +1232,7 @@ function tkLines(p,k,X){const L=X.lr!=null;const m={
  streit:[['Ich will keinen Streit in meiner Mannschaft. Klärt das!','h'],['Setzt euch zusammen und redet in Ruhe darüber.','r'],['Ich stehe hinter dir in dieser Sache.','w']],
  ziel:[['Was ist dir gerade am wichtigsten?','r']]};return m[k]||[]}
 function tkEval(p,k,li,X){const[tx,ton]=tkLines(p,k,X)[li],ch=p.chr;let s=0,rx='',fx=0,extra=null;
- const perf=X.lr!=null?X.lr:6.6+p.form*0.5,good=perf>=7.2,bad=perf<6.4,mid=!good&&!bad;
+ const perf=X.lr!=null?X.lr:6.9+p.form*0.5,good=perf>=7.4,bad=perf<6.6,mid=!good&&!bad;
  if(k==='lob'){if(good)s=ton==='w'?6:ton==='r'?4.5:(ch==='lead'||ch==='pro'?5:ch==='diva'?-3:2);else if(mid)s=ton==='f'?(ch==='pro'||ch==='lead'?3:0):ton==='w'?(ch==='diva'||ch==='team'?3:1):2;else s=ton==='w'?(ch==='diva'?2:-2):ton==='r'?-1:(ch==='pro'||ch==='lead'?2.5:0);
   if(ch==='diva'&&s>0)s+=2;if(ch==='team'&&s>0)s+=1;if(ton==='f'&&s>0)fx=0.3}
  else if(k==='krit'){if(bad){const take=ch==='lead'||ch==='pro'||(ch==='team'&&ton!=='h');s=ton==='h'?(take?3:ch==='calm'?0:-7):ton==='f'?(take?4.5:ch==='calm'?1:-4):(ch==='diva'?1:3);if(s>2)fx=ton==='h'?0.9:0.6}
@@ -1663,7 +1663,7 @@ function calcLeagues(){const st={},str=ci=>st[ci]??(st[ci]=sstr(ci)),pg=l=>{let 
   [[f.h,f.hg,f.ag],[f.a,f.ag,f.hg]].forEach(([ci,gf,ga])=>{const t=S.C[ci].t,rr=Math.sign(gf-ga);t.p++;t.gf+=gf;t.ga+=ga;if(rr>0){t.w++;t.pts+=3}else if(!rr){t.d++;t.pts++}else t.l++;t.last=(t.last||[]).concat(rr>0?'S':rr<0?'N':'U').slice(-5);const g=gl[ci]||(gl[ci]={n:0,g:0,pts:0});g.n++;g.g+=gf;g.pts+=rr>0?3:rr?0:1})})));
  const GW={TW:0,IV:.55,AV:.5,DM:.8,ZM:1.4,OM:2.6,FL:3,ST:4},AW={TW:.05,IV:.4,AV:1.4,DM:1,ZM:2.2,OM:3.6,FL:3.2,ST:2};
  for(const ci in gl){if(+ci===S.uc)continue;const G=gl[ci],sq=squad(+ci).filter(p=>p.ln==null||true).sort((a,b)=>b.ovr-a.ovr).slice(0,16);if(!sq.length)continue;const avg=sq.slice(0,11).reduce((s,p)=>s+p.ovr,0)/Math.min(11,sq.length),ppg=G.pts/G.n;
-  const ap=sq.map((p,k)=>Math.round(G.n*(k<11?0.75+R()*0.2:0.2+R()*0.3)));sq.forEach((p,k)=>{p.st.a+=ap[k];p.st.r+=ap[k]*cl(6.6+(p.ovr-avg)*0.05+(ppg-1.4)*0.4+(R()-.5)*0.3,4,9)});
+  const ap=sq.map((p,k)=>Math.round(G.n*(k<11?0.75+R()*0.2:0.2+R()*0.3)));sq.forEach((p,k)=>{p.st.a+=ap[k];p.st.r+=ap[k]*cl(6.9+(p.ovr-avg)*0.05+(ppg-1.4)*0.4+(R()-.5)*0.3,4,9)});
   const pickW=W=>{const w=sq.map((p,k)=>W[p.pos]*(p.ovr/70)**2*ap[k]/(W===GW?1+p.st.g/14:1)),s=w.reduce((a,b)=>a+b,0);let r=R()*s;for(let k=0;k<w.length;k++){r-=w[k];if(r<=0)return sq[k]}return sq[0]};
   for(let k=0;k<G.g;k++){pickW(GW).st.g++;if(R()<0.72)pickW(AW).st.as++}}}
 const STD={mode:'tr',pv:'0',dif:'Normal'};

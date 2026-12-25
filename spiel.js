@@ -434,6 +434,11 @@ function team(ci,home,light){const c=S.C[ci];return{ci,home,slots:FORM[c.form].m
 function oppScout(f){if(!S||f.h!==S.uc&&f.a!==S.uc)return;const o=f.h===S.uc?f.a:f.h;if(o==null||o<0||!S.C[o])return;S.kn=S.kn||{};squad(o).forEach(p=>{S.kn[p.id]=100})}
 const GAVG={FRO:3.4,ISL:3.3,NED:3.1,GER:3.0,SUI:3.0,AUT:3.0,NOR:3.0,BEL:2.9,ENG:2.8,ITA:2.6,ESP:2.6,FRA:2.7,POR:2.6,GRE:2.3,ROU:2.4};
 const goalK=ci=>{const L=S.L[S.C[ci].lg],id=CO[L.co].id,g=(GAVG[id]??2.75)-(L.tier>1&&!GAVG[id]?0.05:0);return g/2.1};
+function rProj(M,s,id,sp){const p=S.P[id];if(!p)return 6.9;const T=M.t[s],OT=M.t[1-s],gf=M.g[s],ga=M.g[1-s],rr=Math.sign(gf-ga);M.tf=M.tf||{};if(M.tf[id]==null)M.tf[id]=(R()+R()+R()-1.5)*0.65;
+ sp=sp||(()=>{const ix=(T.on||[]).indexOf(id);return ix>=0?T.slots[ix]:p.pos})();const G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
+ const oa=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60),oq=oa.length?oa.reduce((x,y)=>x+y,0)/oa.length:60,xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
+ const ro=(G==='d'?(ga===0?0.25:ga===1?0.08:ga===2?-0.08:-0.25):G==='a'?(gf===0?-0.15:gf>=3?0.15:0):cl(xd*0.12,-0.2,0.2))+cl((p.ovr-oq)*0.015,-0.3,0.3)+(p.fit<70?-0.2:0)+M.tf[id];
+ let r=M.rt[id]+0.6+rr*0.05+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;return Math.round(cl(r,3,10)*10)/10}
 function newMatch(f){oppScout(f);const M={f,auto:1,gk:goalK(f.h),t:[team(f.h,f.nt?0:1),team(f.a,0)],min:0,g:[0,0],sh:[0,0],sot:[0,0],ps:[0,0],ev:[],rt:{},yc:{}};M.t.forEach(T=>T.on.forEach(id=>{if(id!=null)M.rt[id]=6}));return M}
 function rate(T){let d=0,m=0,a=0,wd=0,wm=0,wa=0,ivs=0,ivn=0,mid=0,mn=0,tsum=0,tn=0;const tc=T.tac||TACD,pi=T.pi||[],wf=[1.1,1,0.92][tc.width],ww=[0.85,1,1.15][tc.width];T.slots.forEach((sp,i)=>{const w0=W[sp],q=pi[i]||0,wide=sp==='FL'||sp==='AV',w=[w0[0]*(1-0.3*q),w0[1],w0[2]*(1+0.3*q)*(wide?ww:['ZM','OM','ST'].includes(sp)?wf:1)];wd+=w[0];wm+=w[1];wa+=w[2];const id=T.on[i];if(id==null)return;const e=eff(S.P[id],sp)*sideF(S.P[id],(T.sd||[])[i]);d+=w[0]*e;m+=w[1]*e;a+=w[2]*e;if(sp==='IV'){ivs+=e;ivn++}if(['DM','ZM','OM'].includes(sp)){mid+=e;mn++}tsum+=e;tn++});
  {const tav=tsum/11,bl=(x,wx,ref)=>(0.6*(wx?x/wx:tav)+0.4*tav)*Math.pow(Math.max(0.3,wx)/ref,0.15)*(wx?wx:1);d=bl(d,wd,8.2);m=bl(m,wm,5.8);a=bl(a,wa,6.5)}
@@ -511,7 +516,7 @@ function injure(M,s,o){const p=S.P[o.id],T=M.t[s],j=R()<0.06?INJ[5]:pick(INJ.sli
  ev(M,s,'inj',`${nm(o.id)} verletzt sich (${j[0]}, fällt ca. ${d} ${d===1?'Spiel':'Spiele'} aus).`);
  if(T.subs<5){const b=bestBench(T,o.sp);if(b!=null){doSub(M,s,o.i,b);return}}T.on[o.i]=null}
 function bestBench(T,sp){let best=null,bv=-1;for(const id of T.bench){const v=eff(S.P[id],sp);if(v>bv){bv=v;best=id}}return best}
-function doSub(M,s,i,inId){const T=M.t[s],out=T.on[i];T.on[i]=inId;T.bench=T.bench.filter(x=>x!==inId);if(out!=null)T.used.push(out);T.subs++;M.rt[inId]=M.rt[inId]??6;
+function doSub(M,s,i,inId){const T=M.t[s],out=T.on[i];if(out!=null&&M.rt&&out in M.rt){M.fz=M.fz||{};M.fz[out]=rProj(M,s,out,T.slots[i])}T.on[i]=inId;T.bench=T.bench.filter(x=>x!==inId);if(out!=null)T.used.push(out);T.subs++;M.rt[inId]=M.rt[inId]??6;
  ev(M,s,'sub',`Wechsel bei ${S.C[T.ci].s}: ${nm(inId)} kommt für ${out!=null?nm(out):'–'}.`)}
 function aiSub(M,s){const T=M.t[s],o=onField(T).filter(x=>x.sp!=='TW').sort((a,b)=>S.P[a.id].fit-S.P[b.id].fit)[0];if(!o||(S.P[o.id].fit>72&&R()<0.6))return;
  const b=bestBench(T,o.sp);if(b!=null&&eff(S.P[b],o.sp)>eff(S.P[o.id],o.sp)*0.92)doSub(M,s,o.i,b)}
@@ -538,8 +543,7 @@ function finish(M){const f=M.f;f.hg=M.g[0];f.ag=M.g[1];if(f.cp&&f.cp!=='cup'){co
   const sq=squad(T.ci),cut=sq.map(p=>p.ovr).sort((a,b)=>b-a)[10]||0;
   const OT=M.t[1-s],oq=(()=>{const a=(OT.on||[]).filter(x=>x!=null).map(x=>S.P[x]?S.P[x].ovr:60);return a.length?a.reduce((x,y)=>x+y,0)/a.length:60})(),xg=M.xg||[0,0],xd=(xg[s]||0)-(xg[1-s]||0);
   sq.forEach(p=>{if(p.id in M.rt){const ix=(T.on||[]).indexOf(p.id),sp=ix>=0?T.slots[ix]:p.pos,G=sp==='TW'||sp==='IV'||sp==='AV'?'d':sp==='ST'||sp==='FL'?'a':'m';
-   let ro=(G==='d'?(ga===0?0.25:ga===1?0.08:ga===2?-0.08:-0.25):G==='a'?(gf===0?-0.15:gf>=3?0.15:0):cl(xd*0.12,-0.2,0.2))+cl((p.ovr-oq)*0.015,-0.3,0.3)+(p.fit<70?-0.2:0)+(R()+R()+R()-1.5)*0.65;
-   let r=M.rt[p.id]+0.6+rr*0.05+ro;r=6.9+(r-6.6)*0.8;if(r<5.6)r=5.6-(5.6-r)*0.5;r=Math.round(cl(r,3,10)*10)/10;M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.9)*1.3,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
+   const r=M.fz&&M.fz[p.id]!=null?M.fz[p.id]:rProj(M,s,p.id,sp);M.rt[p.id]=r;p.st.a++;if(p.ap&&T.ci===S.uc){S.C[S.uc].bal-=p.ap;S.fin.wages+=p.ap}p.st.r+=r;if(T.ci===S.uc)p.lr=[r,S.ev];devMatch(p,r,T.ci,M.t[1-s].ci);p.form=cl(p.form*0.6+(r-6.9)*1.3,-3,3);p.mor=cl(p.mor+(rr>0?3.5:rr<0?-3:0),0,100)}
    else{p.form*=0.85;p.mor=cl(p.mor+(rr>0?1:rr<0?-1:0)-(p.ovr>=cut&&avail(p)?2:0),0,100)}})});M.t.forEach(T=>{if(T.ci!==S.uc)return;onField(T).forEach(o=>{const p=S.P[o.id];if(!p||o.sp===p.pos||o.sp==='TW'||p.pos==='TW'||altOf(p).includes(o.sp))return;p.op=p.op||{};p.op[o.sp]=(p.op[o.sp]||0)+1})});if(f.cp&&f.cp!=='cup'&&f.w!=null&&(f.ko||f.leg===2))ipAdd(f.w,({cl:1.5,el:1,ecl:0.7,q:0.4}[f.cp]??0.6));fRep(M)}
 
 // ---------- Ablauf ----------
@@ -1821,7 +1825,7 @@ function drawLive(){const M=LIVE.M,[A,B]=M.t,us=A.ci===S.uc?0:1,end=M.min>=90,pp
   h+=`<div class="card tp lv"><div class=lvt><h3>Aufstellung</h3><small>Wechsel ${T.subs} von 5</small></div>
   <div class=lvg><div class=lvb>${bench.map(id=>{const p=S.P[id];return `<button class="bn${sel===id?' on':''}${can?'':' off'}" data-act=lbsel data-bid=${id}><b class=pb style="--pc:${PC[p.pos]}">${dpOf(p)}</b><span>${esc(nm(id))}</span><small>${p.ovr}</small></button>`}).join('')||'<p class=mu>Keine Ersatzspieler</p>'}</div>
   <div class="pitch lvp"><i class=hl></i><i class=cc></i><i class="bx t"></i><i class="bx b"></i>${T.slots.map((sp,k)=>{const id=T.on[k],xy=F[k]||[sp,50,50];if(id==null)return `<div class=slot style="left:${xy[1]}%;top:${xy[2]}%"><span class="dot bad" style="--c:#555">–</span><span class=sn>Rot</span></div>`;const p=S.P[id];
-   return `<button class=slot data-act=lslot data-si=${k} style="left:${xy[1]}%;top:${xy[2]}%"><span class="dot${M.yc[id]?' yc':''}" style="--c:${c.c};color:${tc2(c.c)}">${dec(cl(Math.round((6.9+(M.rt[id]+0.6-6.6)*0.8)*10)/10,3,10))}</span><span class=sn>${esc(nm(id))}</span><span class=sp2>${slotD(c.form,k)} · <b style="color:${p.fit<55?'var(--ac)':p.fit<75?'var(--wa)':'var(--ok)'}">${Math.round(p.fit)}%</b></span></button>`}).join('')}</div></div>
+   return `<button class=slot data-act=lslot data-si=${k} style="left:${xy[1]}%;top:${xy[2]}%"><span class="dot${M.yc[id]?' yc':''}" style="--c:${c.c};color:${tc2(c.c)}">${dec(rProj(M,us,id,sp))}</span><span class=sn>${esc(nm(id))}</span><span class=sp2>${slotD(c.form,k)} · <b style="color:${p.fit<55?'var(--ac)':p.fit<75?'var(--wa)':'var(--ok)'}">${Math.round(p.fit)}%</b></span></button>`}).join('')}</div></div>
   <p class="mu lvh">${can?(sel!=null?`<b>${esc(nm(sel))}</b> ausgewählt – tippe auf den Spieler, der raus soll.`:'Zieh einen Spieler von der Bank auf den Spieler, der raus soll. Oder tippe erst auf den Bankspieler, dann auf den Spieler.'):'Alle Wechsel aufgebraucht.'}</p>
   <div class=lvs><label>Mentalität<select data-ch=lment>${MENT.map((m,k)=>`<option value=${k-2}${T.ment===k-2?' selected':''}>${m}</option>`).join('')}</select></label><label>Pressing<select data-ch=lpress>${PRESS.map((m,k)=>`<option value=${k-1}${T.press===k-1?' selected':''}>${m}</option>`).join('')}</select></label>
   ${TAC.filter(x=>['line','tempo','hard','ctr','trap'].includes(x[0])).map(([tk,l,o])=>`<label>${l}<select data-ch=ltac data-k=${tk}>${o.map((x,v)=>`<option value=${v}${(T.tac||TACD)[tk]===v?' selected':''}>${x}</option>`).join('')}</select></label>`).join('')}
